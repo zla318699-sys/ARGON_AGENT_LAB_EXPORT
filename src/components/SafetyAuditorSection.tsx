@@ -116,7 +116,7 @@ export function SafetyAuditorSection({ pack }: SafetyAuditorSectionProps) {
               sha256:{sha256Digest}
             </div>
             <div className="mt-0.5 text-xs text-slate-500 font-mono tabular-nums">
-              Supplementary: {report.contentDigest} ({report.byteLength} chars)
+              Supplementary: {report.contentDigest} ({report.byteLength} UTF-8 bytes)
             </div>
           </div>
         </div>

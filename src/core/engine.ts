@@ -412,7 +412,7 @@ export function runIsolationAndHonestyAudit(rawContent: string): IsolationAuditR
 
   return {
     contentDigest,
-    byteLength: rawContent.length,
+    byteLength: new TextEncoder().encode(rawContent).length,
     overallPassed: passedCount === rules.length,
     passedCount,
     totalRules: rules.length,

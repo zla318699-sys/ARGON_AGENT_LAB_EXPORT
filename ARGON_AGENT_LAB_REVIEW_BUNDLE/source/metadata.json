@@ -1,0 +1,6 @@
+{
+  "name": "ARGON_AGENT_LAB",
+  "description": "Isolated Agent Operating Environment and transparent verification pack reproducing Plugins, Skills, Agent Swarm, and Goal Mode principles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

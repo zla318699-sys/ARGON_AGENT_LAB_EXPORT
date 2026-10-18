@@ -1,0 +1,21 @@
+{
+  "recordedAt": "2026-10-18T10:29:12.415Z",
+  "note": "Original terminal outputs from prior turns were not saved as standalone log files on disk, and the gitignored .playwright-cli/ directory from the earlier session was cleared when the container reset prior to this collection task. Rather than fabricating or reconstructing historical logs, new offline command executions were run and recorded in test-evidence/new-run-*.log.",
+  "unavailableHistoricalFiles": [
+    ".playwright-cli/r1-desktop.png",
+    ".playwright-cli/r1-mobile.png",
+    ".playwright-cli/r1-auditor.png",
+    ".playwright-cli/r2-desktop.png",
+    ".playwright-cli/r2-mobile.png",
+    ".playwright-cli/r2-auditor-flagged.png",
+    ".playwright-cli/r2-goal-mode.png",
+    ".playwright-cli/r2-swarm-fault.png",
+    ".playwright-cli/r3-inspector.png",
+    ".playwright-cli/r3-invalid-sample.png",
+    ".playwright-cli/page-2026-10-18T02-40-47-197Z.yml",
+    ".playwright-cli/page-2026-10-18T02-41-22-167Z.yml",
+    ".playwright-cli/page-2026-10-18T02-41-24-108Z.yml",
+    ".playwright-cli/page-2026-10-18T02-43-43-710Z.yml",
+    ".playwright-cli/page-2026-10-18T03-03-36-704Z.yml"
+  ]
+}

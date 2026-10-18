@@ -8,34 +8,19 @@ import type {
 } from './packTypes.ts';
 
 /**
- * Computes a real, deterministic 64-bit FNV-1a hex digest (`fnv1a64:...`)
- * directly from the UTF-16/UTF-8 code units of the input string.
- * Never fabricates hashes.
+ * Computes the standard 64-bit FNV-1a checksum over the UTF-8 bytes of a string.
+ * This non-cryptographic checksum is supplementary only; SHA-256 remains primary.
  */
 export function computeDeterministicDigest(input: string): string {
-  let hashHigh = 0xcbf29ce4;
-  let hashLow = 0x84222325;
+  let hash = 0xcbf29ce484222325n;
+  const bytes = new TextEncoder().encode(input);
 
-  for (let i = 0; i < input.length; i++) {
-    const code = input.charCodeAt(i);
-    const lowByte = code & 0xff;
-    const highByte = (code >>> 8) & 0xff;
-
-    hashLow ^= lowByte;
-    hashLow = Math.imul(hashLow, 0x01000193) >>> 0;
-
-    if (highByte !== 0) {
-      hashHigh ^= highByte;
-      hashHigh = Math.imul(hashHigh, 0x01000193) >>> 0;
-    } else {
-      hashHigh ^= lowByte;
-      hashHigh = Math.imul(hashHigh, 0x01000193) >>> 0;
-    }
+  for (const byte of bytes) {
+    hash ^= BigInt(byte);
+    hash = BigInt.asUintN(64, hash * 0x100000001b3n);
   }
 
-  const hexHigh = (hashHigh >>> 0).toString(16).padStart(8, '0');
-  const hexLow = (hashLow >>> 0).toString(16).padStart(8, '0');
-  return `fnv1a64:${hexHigh}${hexLow}`;
+  return `fnv1a64:${hash.toString(16).padStart(16, '0')}`;
 }
 
 export interface GoalEvaluationSummary {

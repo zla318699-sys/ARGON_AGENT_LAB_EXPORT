@@ -10,11 +10,26 @@ import {
   validateSwarmPipeline
 } from './engine.ts';
 
-test('computeDeterministicDigest returns stable fnv1a64 hex digest for identical inputs', () => {
+test('computeDeterministicDigest matches standard FNV-1a 64-bit reference vectors over UTF-8 bytes', () => {
+  const vectors = [
+    { input: '', expected: 'fnv1a64:cbf29ce484222325' },
+    { input: 'a', expected: 'fnv1a64:af63dc4c8601ec8c' },
+    { input: 'foo', expected: 'fnv1a64:dcb27518fed9d577' },
+    { input: 'foobar', expected: 'fnv1a64:85944171f73967e8' },
+    { input: 'é', expected: 'fnv1a64:0ac21707b7181e01' }
+  ];
+
+  for (const vector of vectors) {
+    assert.equal(
+      computeDeterministicDigest(vector.input),
+      vector.expected,
+      `Unexpected FNV-1a 64-bit digest for ${JSON.stringify(vector.input)}`
+    );
+  }
+
   const d1 = computeDeterministicDigest('ARGON_AGENT_LAB_V1');
   const d2 = computeDeterministicDigest('ARGON_AGENT_LAB_V1');
   const d3 = computeDeterministicDigest('ARGON_AGENT_LAB_V2');
-
   assert.match(d1, /^fnv1a64:[0-9a-f]{16}$/);
   assert.equal(d1, d2);
   assert.notEqual(d1, d3);

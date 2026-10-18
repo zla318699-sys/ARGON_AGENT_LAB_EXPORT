@@ -75,12 +75,12 @@ export function OverviewSection({
         {/* Summary KPI Strip */}
         <div className="mt-8 pt-6 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <div>
-            <div className="text-xs text-slate-500">Isolation &amp; Honesty Rules</div>
+            <div className="text-xs text-slate-500">Isolation &amp; Honesty Pattern Checks</div>
             <div className="mt-1 text-xl font-bold text-slate-900 font-mono tabular-nums whitespace-nowrap">
-              {auditReport.passedCount} / {auditReport.totalRules} Passed
+              {auditReport.passedCount} / {auditReport.totalRules} Clear
             </div>
             <div className="mt-1 text-xs text-emerald-700 font-medium">
-              Zero external API calls or secrets
+              No known patterns matched; this does not prove APIs or secrets are absent.
             </div>
           </div>
 
@@ -223,7 +223,7 @@ export function OverviewSection({
           </div>
           <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
             <span className="text-xs text-emerald-700 font-medium">
-              All {auditReport.totalRules} Isolation Rules Verified
+              No configured pattern matched (heuristic scan only)
             </span>
             <button
               type="button"

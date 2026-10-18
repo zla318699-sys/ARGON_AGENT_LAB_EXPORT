@@ -36,13 +36,28 @@ test('computeDeterministicDigest matches standard FNV-1a 64-bit reference vector
 });
 
 test('evaluateGoalStatus computes milestone and overall gate statuses accurately', () => {
-  const fullyVerifiedGoal = DEFAULT_ARGON_PACK.goals[0];
+  const fullyVerifiedGoal = {
+    ...DEFAULT_ARGON_PACK.goals[0],
+    milestones: DEFAULT_ARGON_PACK.goals[0].milestones.map((milestone) => ({
+      ...milestone,
+      criteria: milestone.criteria.map((criterion) => ({ ...criterion, passed: true }))
+    }))
+  };
   const res1 = evaluateGoalStatus(fullyVerifiedGoal);
   assert.equal(res1.overallStatus, 'GATE_VERIFIED');
   assert.equal(res1.completionPercent, 100);
   assert.equal(res1.verifiedMilestones, 2);
 
-  const partialGoal = DEFAULT_ARGON_PACK.goals[1];
+  const partialGoal = {
+    ...DEFAULT_ARGON_PACK.goals[1],
+    milestones: DEFAULT_ARGON_PACK.goals[1].milestones.map((milestone) => ({
+      ...milestone,
+      criteria: milestone.criteria.map((criterion, index) => ({
+        ...criterion,
+        passed: index === 0
+      }))
+    }))
+  };
   const res2 = evaluateGoalStatus(partialGoal);
   assert.equal(res2.overallStatus, 'IN_PROGRESS');
   assert.equal(res2.completionPercent, 50);
@@ -65,10 +80,14 @@ test('validateGoalDraft enforces required fields and measurable criteria', () =>
     objective: 'Ensure all local plugin manifests pass deterministic schema validation.',
     deliverable: 'Validated JSON manifest report',
     rollbackCheckpoint: 'Revert manifest edits to last verified digest',
-    criteriaLines: 'Zero external network permissions\nInput schema has at least 1 field'
+    criteriaLines: 'Zero external network permissions | Inspect plugin manifest network permissions\nInput schema has at least 1 field | Count the input schema properties'
   });
   assert.equal(valid.valid, true);
   assert.equal(valid.parsedCriteria.length, 2);
+  assert.deepEqual(valid.parsedCriteria[0], {
+    label: 'Zero external network permissions',
+    verificationCommandOrCheck: 'Inspect plugin manifest network permissions'
+  });
 });
 
 test('validateGoalDraft rejects vague acceptance criteria and accepts observable criteria', () => {
@@ -81,18 +100,41 @@ test('validateGoalDraft rejects vague acceptance criteria and accepts observable
 
   const vague = validateGoalDraft({
     ...common,
-    criteriaLines: 'Make the app better\nIt should work well'
+    criteriaLines: 'Make the app better | Review the visual styling and compare screenshots\nIt should work well | Run the unit test suite and inspect failures'
   });
   assert.equal(vague.valid, false);
   assert.equal(vague.errors.length, 2);
   assert.ok(vague.errors.every((error) => error.includes('too vague')));
 
+  const missingCheck = validateGoalDraft({
+    ...common,
+    criteriaLines: 'All required files are present'
+  });
+  assert.equal(missingCheck.valid, false);
+  assert.ok(missingCheck.errors.some((error) => error.includes('criterion | verification check')));
+
+  const placeholderCheck = validateGoalDraft({
+    ...common,
+    criteriaLines: 'All required files are present | TODO'
+  });
+  assert.equal(placeholderCheck.valid, false);
+  assert.ok(placeholderCheck.errors.some((error) => error.includes('concrete verification check')));
+
   const observable = validateGoalDraft({
     ...common,
-    criteriaLines: 'All required files are present\nThe build exits with code 0\nInput schema has at least 1 field'
+    criteriaLines: 'All required files are present | npx tsx --test src/utils/environmentVerifier.test.ts src/core/engine.test.ts\nThe build exits with code 0 | npm run build\nInput schema has at least 1 field | Count the keys in the input schema'
   });
   assert.equal(observable.valid, true);
   assert.equal(observable.parsedCriteria.length, 3);
+  assert.ok(observable.parsedCriteria.every((criterion) => criterion.verificationCommandOrCheck.length >= 8));
+});
+
+test('DEFAULT_ARGON_PACK does not pre-mark unexecuted criteria as passed', () => {
+  const criteria = DEFAULT_ARGON_PACK.goals.flatMap((goal) =>
+    goal.milestones.flatMap((milestone) => milestone.criteria)
+  );
+  assert.equal(criteria.length, 8);
+  assert.ok(criteria.every((criterion) => criterion.passed === false));
 });
 
 test('validateSwarmPipeline validates default 4-role pipeline and catches self-handoffs', () => {

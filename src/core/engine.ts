@@ -113,20 +113,26 @@ function isMeasurableAcceptanceCriterion(criterion: string): boolean {
   );
 }
 
+export interface ParsedAcceptanceCriterion {
+  label: string;
+  verificationCommandOrCheck: string;
+}
+
 export function validateGoalDraft(input: GoalDraftInput): {
   valid: boolean;
   errors: string[];
-  parsedCriteria: string[];
+  parsedCriteria: ParsedAcceptanceCriterion[];
 } {
   const errors: string[] = [];
   const title = input.title.trim();
   const objective = input.objective.trim();
   const deliverable = input.deliverable.trim();
   const rollbackCheckpoint = input.rollbackCheckpoint.trim();
-  const parsedCriteria = input.criteriaLines
+  const criteriaLines = input.criteriaLines
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
+  const parsedCriteria: ParsedAcceptanceCriterion[] = [];
 
   if (title.length < 4) {
     errors.push('Goal title must be at least 4 characters.');
@@ -140,15 +146,37 @@ export function validateGoalDraft(input: GoalDraftInput): {
   if (rollbackCheckpoint.length < 4) {
     errors.push('Rollback checkpoint must be specified for safe milestone gating.');
   }
-  if (parsedCriteria.length === 0) {
-    errors.push('Provide at least one measurable acceptance criterion (one per line).');
+  if (criteriaLines.length === 0) {
+    errors.push('Provide at least one acceptance criterion and verification check (one per line).');
   } else {
-    for (const criterion of parsedCriteria) {
-      if (!isMeasurableAcceptanceCriterion(criterion)) {
+    for (const line of criteriaLines) {
+      const separatorIndex = line.indexOf('|');
+      if (separatorIndex < 0) {
+        errors.push("Acceptance criterion line '" + line + "' must use 'criterion | verification check' format.");
+        continue;
+      }
+
+      const label = line.slice(0, separatorIndex).trim();
+      const verificationCommandOrCheck = line.slice(separatorIndex + 1).trim();
+
+      if (label.length === 0) {
+        errors.push('Acceptance criterion label must not be empty.');
+      } else if (!isMeasurableAcceptanceCriterion(label)) {
         errors.push(
-          `Acceptance criterion "${criterion}" is too vague; specify an observable pass/fail condition or a numeric threshold tied to a countable target.`
+          "Acceptance criterion '" + label + "' is too vague; specify an observable pass/fail condition or a numeric threshold tied to a countable target."
         );
       }
+
+      if (
+        verificationCommandOrCheck.length < 8 ||
+        /^(?:todo|tbd|none|check|deterministic acceptance check)$/i.test(verificationCommandOrCheck)
+      ) {
+        errors.push(
+          "Acceptance criterion '" + (label || line) + "' must include a concrete verification check of at least 8 characters."
+        );
+      }
+
+      parsedCriteria.push({ label, verificationCommandOrCheck });
     }
   }
 

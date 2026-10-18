@@ -58,10 +58,10 @@ export function GoalModeSection({
           title: 'Primary Verification Milestone',
           deliverable: deliverable.trim(),
           rollbackCheckpoint: rollbackCheckpoint.trim(),
-          criteria: validation.parsedCriteria.map((line, idx) => ({
+          criteria: validation.parsedCriteria.map((criterion, idx) => ({
             id: `crit-${Date.now()}-${idx}`,
-            label: line,
-            verificationCommandOrCheck: 'Deterministic acceptance check',
+            label: criterion.label,
+            verificationCommandOrCheck: criterion.verificationCommandOrCheck,
             passed: false
           }))
         }
@@ -92,7 +92,8 @@ export function GoalModeSection({
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
             Reproduces Goal Mode through explicit acceptance criteria and rollback checkpoints.
             A milestone gate transitions to <code className="font-mono text-xs">VERIFIED</code>{' '}
-            strictly when 100% of its criteria pass.
+            strictly when 100% of its criteria pass. Check descriptions are instructions, not
+            automatically executed commands; checkbox state records manual confirmation.
           </p>
         </div>
 
@@ -210,16 +211,21 @@ export function GoalModeSection({
               htmlFor="goal-criteria-input"
               className="block text-xs font-semibold text-slate-700 mb-1"
             >
-              Measurable Acceptance Criteria (one per line)
+              Acceptance Criterion | Verification Check (one per line)
             </label>
             <textarea
               id="goal-criteria-input"
               rows={3}
               value={criteriaLines}
               onChange={(e) => setCriteriaLines(e.target.value)}
-              placeholder={'All required schema fields present\nZero external network calls'}
+              placeholder={'All required schema fields are present | npx tsx --test src/utils/environmentVerifier.test.ts src/core/engine.test.ts\nThe build exits with code 0 | npm run build'}
               className="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900"
             />
+            <p className="mt-1 text-xs text-slate-600">
+              Use <code className="font-mono">criterion | verification check</code>. Run the stated
+              check yourself before marking it PASS; this application does not execute arbitrary
+              shell commands or automatically verify the result.
+            </p>
           </div>
 
           <div className="flex items-center justify-end gap-3 pt-2">

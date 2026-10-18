@@ -85,6 +85,34 @@ export interface GoalDraftInput {
   criteriaLines: string;
 }
 
+/**
+ * Lightweight, deterministic check for whether a criterion states something
+ * that can be observed and checked. This is a lexical guard, not an NLP proof.
+ * Accepts explicit predicates (e.g. "all required files are present") or a
+ * numeric value tied to a countable target (e.g. "at least 1 field").
+ */
+function isMeasurableAcceptanceCriterion(criterion: string): boolean {
+  const normalized = criterion.trim();
+  if (normalized.length < 8) return false;
+
+  const hasObservablePredicate =
+    /\b(?:exists?|is present|are present|present|absent|matches?|equals?|contains?|includes?|returns?|outputs?|emits?|passes?|fails?|detects?|rejects?|accepts?|builds?|compiles?|verifies?|verified|completes?|succeeds?|exits? with|is enabled|is disabled|is true|is false)\b/i.test(normalized);
+
+  const hasNumericValue =
+    /\b(?:\d+(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/i.test(normalized);
+  const hasCountableTarget =
+    /\b(?:files?|tests?|errors?|warnings?|requests?|calls?|permissions?|fields?|rules?|criteria|headings?|bytes?|characters?|seconds?|milliseconds?|endpoints?|artifacts?|steps?|milestones?|failures?|secrets?|credentials?|network|apis?|records?|rows?|items?|modules?|components?|builds?|checks?)\b/i.test(normalized);
+
+  const hasExplicitThreshold =
+    /\b(?:at least|at most|exactly|no more than|no fewer than|less than|greater than|minimum(?: of)?|maximum(?: of)?|within)\b/i.test(normalized);
+
+  return (
+    hasObservablePredicate ||
+    (hasNumericValue && hasCountableTarget) ||
+    (hasExplicitThreshold && hasCountableTarget)
+  );
+}
+
 export function validateGoalDraft(input: GoalDraftInput): {
   valid: boolean;
   errors: string[];
@@ -114,6 +142,14 @@ export function validateGoalDraft(input: GoalDraftInput): {
   }
   if (parsedCriteria.length === 0) {
     errors.push('Provide at least one measurable acceptance criterion (one per line).');
+  } else {
+    for (const criterion of parsedCriteria) {
+      if (!isMeasurableAcceptanceCriterion(criterion)) {
+        errors.push(
+          `Acceptance criterion "${criterion}" is too vague; specify an observable pass/fail condition or a numeric threshold tied to a countable target.`
+        );
+      }
+    }
   }
 
   return {

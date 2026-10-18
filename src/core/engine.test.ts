@@ -71,6 +71,30 @@ test('validateGoalDraft enforces required fields and measurable criteria', () =>
   assert.equal(valid.parsedCriteria.length, 2);
 });
 
+test('validateGoalDraft rejects vague acceptance criteria and accepts observable criteria', () => {
+  const common = {
+    title: 'Verify Release Build',
+    objective: 'Verify the release build satisfies explicit checks.',
+    deliverable: 'Build verification report',
+    rollbackCheckpoint: 'Revert to the last verified commit'
+  };
+
+  const vague = validateGoalDraft({
+    ...common,
+    criteriaLines: 'Make the app better\nIt should work well'
+  });
+  assert.equal(vague.valid, false);
+  assert.equal(vague.errors.length, 2);
+  assert.ok(vague.errors.every((error) => error.includes('too vague')));
+
+  const observable = validateGoalDraft({
+    ...common,
+    criteriaLines: 'All required files are present\nThe build exits with code 0\nInput schema has at least 1 field'
+  });
+  assert.equal(observable.valid, true);
+  assert.equal(observable.parsedCriteria.length, 3);
+});
+
 test('validateSwarmPipeline validates default 4-role pipeline and catches self-handoffs', () => {
   const cleanResult = validateSwarmPipeline(
     DEFAULT_ARGON_PACK.swarmRoles,

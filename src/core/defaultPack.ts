@@ -18,7 +18,7 @@ export const DEFAULT_ARGON_PACK: ArgonAgentLabPack = {
         'Model selection is controlled exclusively by the Google AI Studio host environment.',
       reproducedWorkingPrinciple:
         'Explicit runtime model declaration header that reads host metadata without spoofing or calling external LLM endpoints.',
-      verificationMethod: 'Static & runtime honesty audit rule R-05',
+      verificationMethod: 'Static & runtime honesty audit rule R-09',
       prohibitedClaim:
         'Claiming the active model switched without explicit host platform confirmation.',
       implementationMode: 'PLATFORM_CONTROLLED'
@@ -95,21 +95,21 @@ export const DEFAULT_ARGON_PACK: ArgonAgentLabPack = {
           criteria: [
             {
               id: 'crit-101',
-              label: 'Zero forbidden project references in workspace pack',
-              verificationCommandOrCheck: 'runIsolationAndHonestyAudit(packJson) -> R-01 PASS',
-              passed: true
+              label: 'No known restricted-project reference patterns detected in workspace pack',
+              verificationCommandOrCheck: 'runIsolationAndHonestyAudit(packJson) -> R-02 and R-03 report no known matches',
+              passed: false
             },
             {
               id: 'crit-102',
-              label: 'Zero external API endpoints or credential fields',
-              verificationCommandOrCheck: 'runIsolationAndHonestyAudit(packJson) -> R-02 & R-03 PASS',
-              passed: true
+              label: 'No known external-service or credential patterns detected',
+              verificationCommandOrCheck: 'runIsolationAndHonestyAudit(packJson) -> R-04 and R-05 report no known matches',
+              passed: false
             },
             {
               id: 'crit-103',
               label: 'Explicit distinction between native runtime and local emulation',
               verificationCommandOrCheck: 'CapabilityMatrix contains 5 transparent boundary definitions',
-              passed: true
+              passed: false
             }
           ]
         },
@@ -124,19 +124,19 @@ export const DEFAULT_ARGON_PACK: ArgonAgentLabPack = {
               id: 'crit-201',
               label: 'All Swarm handoff steps reference valid upstream/downstream roles',
               verificationCommandOrCheck: 'validateSwarmPipeline(roles, pipeline).valid === true',
-              passed: true
+              passed: false
             },
             {
               id: 'crit-202',
               label: 'All Plugin contracts enforce LOCAL_DETERMINISTIC_ONLY isolation',
               verificationCommandOrCheck: 'validatePluginManifest(plugin).valid === true',
-              passed: true
+              passed: false
             },
             {
               id: 'crit-203',
               label: 'Unit test suite passes via Node native test runner',
-              verificationCommandOrCheck: 'node --test src/core/engine.test.ts',
-              passed: true
+              verificationCommandOrCheck: 'npx tsx --test src/utils/environmentVerifier.test.ts src/core/engine.test.ts',
+              passed: false
             }
           ]
         }
@@ -166,7 +166,7 @@ export const DEFAULT_ARGON_PACK: ArgonAgentLabPack = {
               id: 'crit-301',
               label: 'Input and output field types explicitly enumerated',
               verificationCommandOrCheck: 'Schema field count >= 3',
-              passed: true
+              passed: false
             },
             {
               id: 'crit-302',
@@ -220,7 +220,7 @@ export const DEFAULT_ARGON_PACK: ArgonAgentLabPack = {
       id: 'role-auditor',
       roleName: 'Isolation & Honesty Auditor',
       responsibility:
-        'Audits all artifacts against the 9 project isolation, safety, and platform honesty invariants.',
+        'Runs 9 configured text-pattern checks over supplied artifacts for selected isolation, safety, and platform-honesty indicators; this is not a comprehensive security scan.',
       allowedInputs: ['Verification Report', 'Workspace Bundle'],
       requiredOutputs: ['IsolationAuditReport', 'Deterministic FNV-1a Digest'],
       forbiddenActions: [
@@ -298,14 +298,14 @@ export const DEFAULT_ARGON_PACK: ArgonAgentLabPack = {
       name: 'platform-honesty-and-isolation',
       triggerCondition:
         'Always active across all files, UI copy, and configuration exports in ARGON_AGENT_LAB.',
-      scope: 'Enforces strict isolation from other projects, zero external calls, and truthful runtime capability reporting.',
+      scope: 'Checks for selected restricted-project references, known external-call and credential patterns, and runtime capability claims; these heuristics do not prove complete isolation.',
       guardrails: [
         'Never reference or modify forbidden projects.',
         'Never invoke external messaging, webhook, or AI APIs.',
         'Never claim markdown docs are native platform extensions.'
       ],
       verificationChecklist: [
-        'All 9 rules in runIsolationAndHonestyAudit pass with 0 findings',
+        'All 9 configured pattern checks report no matches for the serialized pack (heuristic screening only)',
         'Content digest is computed deterministically from real string bytes',
         'Runtime model status explicitly states platform confirmation policy'
       ]

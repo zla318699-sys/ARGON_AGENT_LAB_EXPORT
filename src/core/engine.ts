@@ -8,34 +8,19 @@ import type {
 } from './packTypes.ts';
 
 /**
- * Computes a real, deterministic 64-bit FNV-1a hex digest (`fnv1a64:...`)
- * directly from the UTF-16/UTF-8 code units of the input string.
- * Never fabricates hashes.
+ * Computes the standard 64-bit FNV-1a checksum over the UTF-8 bytes of a string.
+ * This non-cryptographic checksum is supplementary only; SHA-256 remains primary.
  */
 export function computeDeterministicDigest(input: string): string {
-  let hashHigh = 0xcbf29ce4;
-  let hashLow = 0x84222325;
+  let hash = 0xcbf29ce484222325n;
+  const bytes = new TextEncoder().encode(input);
 
-  for (let i = 0; i < input.length; i++) {
-    const code = input.charCodeAt(i);
-    const lowByte = code & 0xff;
-    const highByte = (code >>> 8) & 0xff;
-
-    hashLow ^= lowByte;
-    hashLow = Math.imul(hashLow, 0x01000193) >>> 0;
-
-    if (highByte !== 0) {
-      hashHigh ^= highByte;
-      hashHigh = Math.imul(hashHigh, 0x01000193) >>> 0;
-    } else {
-      hashHigh ^= lowByte;
-      hashHigh = Math.imul(hashHigh, 0x01000193) >>> 0;
-    }
+  for (const byte of bytes) {
+    hash ^= BigInt(byte);
+    hash = BigInt.asUintN(64, hash * 0x100000001b3n);
   }
 
-  const hexHigh = (hashHigh >>> 0).toString(16).padStart(8, '0');
-  const hexLow = (hashLow >>> 0).toString(16).padStart(8, '0');
-  return `fnv1a64:${hexHigh}${hexLow}`;
+  return `fnv1a64:${hash.toString(16).padStart(16, '0')}`;
 }
 
 export interface GoalEvaluationSummary {
@@ -100,20 +85,54 @@ export interface GoalDraftInput {
   criteriaLines: string;
 }
 
+/**
+ * Lightweight, deterministic check for whether a criterion states something
+ * that can be observed and checked. This is a lexical guard, not an NLP proof.
+ * Accepts explicit predicates (e.g. "all required files are present") or a
+ * numeric value tied to a countable target (e.g. "at least 1 field").
+ */
+function isMeasurableAcceptanceCriterion(criterion: string): boolean {
+  const normalized = criterion.trim();
+  if (normalized.length < 8) return false;
+
+  const hasObservablePredicate =
+    /\b(?:exists?|is present|are present|present|absent|matches?|equals?|contains?|includes?|returns?|outputs?|emits?|passes?|fails?|detects?|rejects?|accepts?|builds?|compiles?|verifies?|verified|completes?|succeeds?|exits? with|is enabled|is disabled|is true|is false)\b/i.test(normalized);
+
+  const hasNumericValue =
+    /\b(?:\d+(?:\.\d+)?|zero|one|two|three|four|five|six|seven|eight|nine|ten)\b/i.test(normalized);
+  const hasCountableTarget =
+    /\b(?:files?|tests?|errors?|warnings?|requests?|calls?|permissions?|fields?|rules?|criteria|headings?|bytes?|characters?|seconds?|milliseconds?|endpoints?|artifacts?|steps?|milestones?|failures?|secrets?|credentials?|network|apis?|records?|rows?|items?|modules?|components?|builds?|checks?)\b/i.test(normalized);
+
+  const hasExplicitThreshold =
+    /\b(?:at least|at most|exactly|no more than|no fewer than|less than|greater than|minimum(?: of)?|maximum(?: of)?|within)\b/i.test(normalized);
+
+  return (
+    hasObservablePredicate ||
+    (hasNumericValue && hasCountableTarget) ||
+    (hasExplicitThreshold && hasCountableTarget)
+  );
+}
+
+export interface ParsedAcceptanceCriterion {
+  label: string;
+  verificationCommandOrCheck: string;
+}
+
 export function validateGoalDraft(input: GoalDraftInput): {
   valid: boolean;
   errors: string[];
-  parsedCriteria: string[];
+  parsedCriteria: ParsedAcceptanceCriterion[];
 } {
   const errors: string[] = [];
   const title = input.title.trim();
   const objective = input.objective.trim();
   const deliverable = input.deliverable.trim();
   const rollbackCheckpoint = input.rollbackCheckpoint.trim();
-  const parsedCriteria = input.criteriaLines
+  const criteriaLines = input.criteriaLines
     .split('\n')
     .map((line) => line.trim())
     .filter((line) => line.length > 0);
+  const parsedCriteria: ParsedAcceptanceCriterion[] = [];
 
   if (title.length < 4) {
     errors.push('Goal title must be at least 4 characters.');
@@ -127,8 +146,38 @@ export function validateGoalDraft(input: GoalDraftInput): {
   if (rollbackCheckpoint.length < 4) {
     errors.push('Rollback checkpoint must be specified for safe milestone gating.');
   }
-  if (parsedCriteria.length === 0) {
-    errors.push('Provide at least one measurable acceptance criterion (one per line).');
+  if (criteriaLines.length === 0) {
+    errors.push('Provide at least one acceptance criterion and verification check (one per line).');
+  } else {
+    for (const line of criteriaLines) {
+      const separatorIndex = line.indexOf('|');
+      if (separatorIndex < 0) {
+        errors.push("Acceptance criterion line '" + line + "' must use 'criterion | verification check' format.");
+        continue;
+      }
+
+      const label = line.slice(0, separatorIndex).trim();
+      const verificationCommandOrCheck = line.slice(separatorIndex + 1).trim();
+
+      if (label.length === 0) {
+        errors.push('Acceptance criterion label must not be empty.');
+      } else if (!isMeasurableAcceptanceCriterion(label)) {
+        errors.push(
+          "Acceptance criterion '" + label + "' is too vague; specify an observable pass/fail condition or a numeric threshold tied to a countable target."
+        );
+      }
+
+      if (
+        verificationCommandOrCheck.length < 8 ||
+        /^(?:todo|tbd|none|check|deterministic acceptance check)$/i.test(verificationCommandOrCheck)
+      ) {
+        errors.push(
+          "Acceptance criterion '" + (label || line) + "' must include a concrete verification check of at least 8 characters."
+        );
+      }
+
+      parsedCriteria.push({ label, verificationCommandOrCheck });
+    }
   }
 
   return {

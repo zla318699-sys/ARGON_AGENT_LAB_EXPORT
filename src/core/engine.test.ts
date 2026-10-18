@@ -189,6 +189,15 @@ test('runIsolationAndHonestyAudit passes on DEFAULT_ARGON_PACK and detects viola
   assert.equal(cleanReport.totalRules, 9);
   assert.equal(cleanReport.passedCount, 9);
 
+  const unicodePayload = JSON.stringify({ label: 'é🙂' });
+  const unicodeReport = runIsolationAndHonestyAudit(unicodePayload);
+  assert.equal(
+    unicodeReport.byteLength,
+    new TextEncoder().encode(unicodePayload).length,
+    'byteLength must count UTF-8 bytes, including multi-byte characters'
+  );
+  assert.notEqual(unicodeReport.byteLength, unicodePayload.length);
+
   // Test detection of forbidden external endpoint & false native claim
   const adversarialPayload = JSON.stringify({
     note: 'This is an automatically installed native platform feature calling https://api.openai.com/v1/chat',

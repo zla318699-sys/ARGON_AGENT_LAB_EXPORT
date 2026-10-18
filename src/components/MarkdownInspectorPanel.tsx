@@ -51,12 +51,12 @@ export function MarkdownInspectorPanel() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold text-slate-900">
-              02. Required 9-File Workspace Markdown Inspector &amp; SHA-256 Manifest
+              02. Required 9-File Bundled Markdown Snapshot Inspector &amp; SHA-256 Manifest
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Inspects the actual on-disk content of all nine required Markdown files, computing
-              genuine 256-bit SHA-256 digests from exact UTF-8 bytes alongside supplementary
-              FNV-1a 64-bit checksums.
+              Inspects the Markdown content embedded into this app at build time, computing SHA-256 digests
+              from the bundled UTF-8 text alongside supplementary FNV-1a 64-bit checksums. This is
+              a build-time snapshot, not a live filesystem read; rebuild the app after editing source Markdown files.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -66,7 +66,7 @@ export function MarkdownInspectorPanel() {
               className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 rounded-md hover:bg-slate-200 transition-colors whitespace-nowrap shrink-0"
             >
               {overrideInvalidSample
-                ? 'Restore Actual On-Disk File'
+                ? 'Restore Bundled Snapshot'
                 : 'Test Deliberately Invalid Sample'}
             </button>
           </div>
@@ -148,7 +148,7 @@ export function MarkdownInspectorPanel() {
             <div>
               <div className="text-xs font-mono text-slate-500">
                 Inspecting File · {activeVerification.path}{' '}
-                {overrideInvalidSample ? '(Deliberately Invalid Probe Active)' : '(On-Disk Content)'}
+                {overrideInvalidSample ? '(Deliberately Invalid Probe Active)' : '(Build-Time Bundled Snapshot)'}
               </div>
               <h3 className="text-base font-bold text-slate-900 font-mono mt-0.5">
                 {activeVerification.path} — {activeVerification.status}

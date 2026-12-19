@@ -1,4 +1,4 @@
-# Project skills for ASCEND
+# Project skills and MCP servers for ASCEND
 
 Copied on 19 Dec 2026 from the GitHub repositories in the ASCEND plan's Skills table, so any agent building in
 this repository can use them. Files are copied as published. No install script, hook or binary was run, and none
@@ -32,3 +32,16 @@ own `vercel-` names, and `.zip` bundles were left out.
 
 `ask-emil` still lists the two Emil skills left out above, and the Superpowers skills sometimes refer to each
 other as `superpowers:<name>`; here each one is just `<name>`.
+
+## MCP servers (`/.mcp.json`)
+
+Four servers from the ASCEND plan, set up for Claude Code at the repository root. Each one is pinned where its
+project allows it. Nothing was installed or run when they were added; Claude Code asks before it starts a
+project server for the first time.
+
+| Server | What it's for | Setup, from the project's own docs |
+| --- | --- | --- |
+| `chrome-devtools` | Inspect the running app: console errors, network, performance traces. | `chrome-devtools-mcp@1.17.0` (ChromeDevTools/chrome-devtools-mcp). `--isolated` uses a throwaway Chrome profile instead of your own, and `--no-usage-statistics` turns off the usage data Google collects by default. |
+| `shadcn` | Search and view shadcn registry components. | The shadcn CLI's own MCP server, `shadcn@4.24.1 mcp`. It can also install components into the project, so review what it adds. |
+| `motion` | Search Motion's documentation for animation work. | Motion's free hosted server at `https://mcp.motion.dev`, no key. The Motion+ server (`/plus`) needs a paid account and is not configured. Hosted, so there is no version to pin. |
+| `skillspector` | Scan a skill or MCP server for security problems before adding it. | `skillspector[mcp]==2.14.0` (NVIDIA/skillspector), run through `uvx`, so it needs `uv` and Python 3.13. Call `scan_skill` with `use_llm: false` for a static scan that needs no API key; its LLM stage needs a provider key. Static scans can still send dependency names and versions to OSV.dev. |

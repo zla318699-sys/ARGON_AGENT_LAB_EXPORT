@@ -1,0 +1,115 @@
+[submodule "references/DavidHDev__react-bits"]
+	path = references/DavidHDev__react-bits
+	url = https://github.com/DavidHDev/react-bits.git
+	branch = main
+	shallow = true
+[submodule "references/magicuidesign__magicui"]
+	path = references/magicuidesign__magicui
+	url = https://github.com/magicuidesign/magicui.git
+	branch = main
+	shallow = true
+[submodule "references/ibelick__motion-primitives"]
+	path = references/ibelick__motion-primitives
+	url = https://github.com/ibelick/motion-primitives.git
+	branch = main
+	shallow = true
+[submodule "references/animate-ui__animate-ui"]
+	path = references/animate-ui__animate-ui
+	url = https://github.com/animate-ui/animate-ui.git
+	branch = main
+	shallow = true
+[submodule "references/blender__blender"]
+	path = references/blender__blender
+	url = https://github.com/blender/blender.git
+	branch = main
+	shallow = true
+[submodule "references/KhronosGroup__glTF-Sample-Assets"]
+	path = references/KhronosGroup__glTF-Sample-Assets
+	url = https://github.com/KhronosGroup/glTF-Sample-Assets.git
+	branch = main
+	shallow = true
+[submodule "references/BeforeDaybreak__network-simulator"]
+	path = references/BeforeDaybreak__network-simulator
+	url = https://github.com/BeforeDaybreak/network-simulator.git
+	branch = main
+	shallow = true
+[submodule "references/chiragjaiswar0814__NetVision-3D"]
+	path = references/chiragjaiswar0814__NetVision-3D
+	url = https://github.com/chiragjaiswar0814/NetVision-3D.git
+	branch = main
+	shallow = true
+[submodule "references/Mono-Gen__NetVisualizer"]
+	path = references/Mono-Gen__NetVisualizer
+	url = https://github.com/Mono-Gen/NetVisualizer.git
+	branch = master
+	shallow = true
+[submodule "references/Wolfi-OwO__network-visualizer"]
+	path = references/Wolfi-OwO__network-visualizer
+	url = https://github.com/Wolfi-OwO/network-visualizer.git
+	branch = main
+	shallow = true
+[submodule "references/Pochonski__fetchcpu-pocho"]
+	path = references/Pochonski__fetchcpu-pocho
+	url = https://github.com/Pochonski/fetchcpu-pocho.git
+	branch = main
+	shallow = true
+[submodule "references/logisim-evolution__logisim-evolution"]
+	path = references/logisim-evolution__logisim-evolution
+	url = https://github.com/logisim-evolution/logisim-evolution.git
+	branch = main
+	shallow = true
+[submodule "references/visrealm__vrEmu6502"]
+	path = references/visrealm__vrEmu6502
+	url = https://github.com/visrealm/vrEmu6502.git
+	branch = main
+	shallow = true
+[submodule "references/pvnx-7__virtual-os-simulator"]
+	path = references/pvnx-7__virtual-os-simulator
+	url = https://github.com/pvnx-7/virtual-os-simulator.git
+	branch = main
+	shallow = true
+[submodule "references/Rudr-1705__OS-Simulator"]
+	path = references/Rudr-1705__OS-Simulator
+	url = https://github.com/Rudr-1705/OS-Simulator.git
+	branch = main
+	shallow = true
+[submodule "references/SwayamprakashPatro__OScope"]
+	path = references/SwayamprakashPatro__OScope
+	url = https://github.com/SwayamprakashPatro/OScope.git
+	branch = main
+	shallow = true
+[submodule "references/dotnet__roslyn"]
+	path = references/dotnet__roslyn
+	url = https://github.com/dotnet/roslyn.git
+	branch = main
+	shallow = true
+[submodule "references/ankitects__anki"]
+	path = references/ankitects__anki
+	url = https://github.com/ankitects/anki.git
+	branch = main
+	shallow = true
+[submodule "references/h5p__h5p-interactive-video"]
+	path = references/h5p__h5p-interactive-video
+	url = https://github.com/h5p/h5p-interactive-video.git
+	branch = master
+	shallow = true
+[submodule "references/h5p__h5p-branching-scenario"]
+	path = references/h5p__h5p-branching-scenario
+	url = https://github.com/h5p/h5p-branching-scenario.git
+	branch = master
+	shallow = true
+[submodule "references/tesseract-ocr__tesseract"]
+	path = references/tesseract-ocr__tesseract
+	url = https://github.com/tesseract-ocr/tesseract.git
+	branch = main
+	shallow = true
+[submodule "references/OWASP__ASVS"]
+	path = references/OWASP__ASVS
+	url = https://github.com/OWASP/ASVS.git
+	branch = master
+	shallow = true
+[submodule "references/OWASP__CheatSheetSeries"]
+	path = references/OWASP__CheatSheetSeries
+	url = https://github.com/OWASP/CheatSheetSeries.git
+	branch = master
+	shallow = true

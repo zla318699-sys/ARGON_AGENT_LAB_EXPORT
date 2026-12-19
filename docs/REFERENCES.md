@@ -1,23 +1,25 @@
-# ASCEND references: every repository in the plan and where it stands
+# ASCEND references: every repository in the plan and how ARGON includes it
 
-The source is the plan doc's "Repos حسب الاستخدام" and "Repos على GitHub" tables (19 Dec 2026). The user chose
-to install everything that can be installed now. That means every library published on npm or PyPI, except
-what Phase 1 locks (WebGL and 3D), what the plan defers (GSAP), and what is excluded for its licence or because
-it isn't a library.
+The source is the plan doc's "Repos حسب الاستخدام" and "Repos على GitHub" tables (19 Dec 2026). The user asked for
+every repository to be included in some form, so each one now is.
 
 Status values:
 
-- **Installed:** in `ascend/web/package.json` or `ascend/api/requirements*.txt`, with the package name shown.
-- **Wired:** also used by code, config or CI now. Everything else installed is available for later phases but not
-  imported yet, so it adds nothing to the app bundle.
-- **Deferred:** planned for a later phase. The phase number comes from the plan.
-- **Excluded:** not added, with the reason.
+- **Wired:** installed and used now by code, config or CI.
+- **Installed:** in `ascend/web/package.json` or `ascend/api/requirements*.txt`, ready but not imported yet, so it
+  adds nothing to the app bundle.
+- **Installed, locked:** installed, but ESLint fails any import of it from the app until its phase opens. This
+  keeps Phase 1 free of WebGL at runtime.
+- **Optional:** listed in `ascend/api/requirements-optional.txt`. Not installed by default or in CI, because it's
+  heavy, needs programs on the machine, or has a licence to decide on.
+- **Submodule:** a pinned git submodule under `references/`, to read and learn from (see `references/README.md`).
+- **MCP / skills:** included as an MCP server in `/.mcp.json` or as skills in `.claude/skills`.
 
 ## Components and design
 
 | Repository | Status | Package / notes |
 | --- | --- | --- |
-| shadcn-ui/ui | Wired as MCP | Not a package: components are copied in by its CLI. Its MCP server is in `/.mcp.json`. Its skill was left out (see `.claude/skills/README.md`). |
+| shadcn-ui/ui | MCP | Not a package: its CLI copies components in. Its MCP server is in `/.mcp.json`. Its skill stays out (it runs remote code; see `.claude/skills/README.md`). |
 | radix-ui/primitives | Installed | `radix-ui` |
 | lucide-icons/lucide | Installed | `lucide-react` |
 | emilkowalski/sonner | Installed | `sonner` |
@@ -30,59 +32,59 @@ Status values:
 
 | Repository | Status | Package / notes |
 | --- | --- | --- |
-| DavidHDev/react-bits | Reference | Copy-paste components, not an npm package. Add one at a time and check it for WebGL first. |
-| magicuidesign/magicui | Reference | shadcn registry, no package. Same check. |
-| ibelick/motion-primitives | Reference | shadcn registry, no package. |
-| animate-ui/animate-ui | Reference | shadcn registry, no package. |
+| DavidHDev/react-bits | Submodule | `references/DavidHDev__react-bits`. Copy one component at a time and check it for WebGL first. |
+| magicuidesign/magicui | Submodule | `references/magicuidesign__magicui`. Same check. |
+| ibelick/motion-primitives | Submodule | `references/ibelick__motion-primitives` |
+| animate-ui/animate-ui | Submodule | `references/animate-ui__animate-ui` |
 
 ## 2D motion and drawing
 
 | Repository | Status | Package / notes |
 | --- | --- | --- |
 | motiondivision/motion | Installed | `motion` |
-| greensock/GSAP | Deferred | The plan defers it. |
+| greensock/GSAP | Installed, locked | `gsap`. The plan defers it. Its own "no charge" licence, not MIT. |
 | juliangarnier/anime | Installed | `animejs` |
 | airbnb/lottie-web | Installed | `lottie-web` |
 | konvajs/react-konva | Installed | `konva`, `react-konva` (canvas 2D; keep it off screens people look at all day) |
 | xyflow/xyflow | Installed | `@xyflow/react` |
-| motion-canvas/motion-canvas | Excluded | A tool for rendering videos, not a library for the app. |
-| ManimCommunity/manim | Excluded | A Python animation-video tool, not a library for the app. |
+| motion-canvas/motion-canvas | Installed, locked | `@motion-canvas/core`, `@motion-canvas/2d`. A tool for rendering explanation videos, not a library for the app UI. |
+| ManimCommunity/manim | Optional | `manim==0.22.1`. Needs Cairo, Pango and FFmpeg on the machine. |
 | d3/d3 | Installed | `d3`, `@types/d3` |
 
-## 3D (all locked in Phase 1, planned for Phase 8)
+## 3D (installed but locked until Phase 8)
 
-| Repository | Status |
-| --- | --- |
-| mrdoob/three.js | Deferred to Phase 8 (WebGL) |
-| pmndrs/react-three-fiber | Deferred to Phase 8 (WebGL) |
-| pmndrs/drei | Deferred to Phase 8 (WebGL) |
-| pmndrs/react-postprocessing | Deferred to Phase 8 (WebGL) |
-| donmccurdy/glTF-Transform | Deferred to Phase 8 (3D asset pipeline) |
-| zeux/meshoptimizer | Deferred to Phase 8 (3D asset pipeline) |
-| dimforge/rapier | Deferred to Phase 8 (physics for 3D) |
-| google/model-viewer | Deferred to Phase 8 (WebGL) |
-| theatre-js/theatre | Deferred to Phase 8 (3D animation) |
-| Blender | Excluded: a desktop app; Blender MCP is also deferred for the laptop's memory. |
-| KhronosGroup/glTF-Sample-Assets | Deferred to Phase 8 (sample models, not a library) |
+| Repository | Status | Package / notes |
+| --- | --- | --- |
+| mrdoob/three.js | Installed, locked | `three@~0.183` (held at 0.183 because `@google/model-viewer` requires it), `@types/three` |
+| pmndrs/react-three-fiber | Installed, locked | `@react-three/fiber` |
+| pmndrs/drei | Installed, locked | `@react-three/drei` |
+| pmndrs/react-postprocessing | Installed, locked | `@react-three/postprocessing`, `postprocessing` |
+| donmccurdy/glTF-Transform | Installed, locked | `@gltf-transform/core`, `@gltf-transform/functions` |
+| zeux/meshoptimizer | Installed, locked | `meshoptimizer` |
+| dimforge/rapier | Installed, locked | `@dimforge/rapier3d-compat` |
+| google/model-viewer | Installed, locked | `@google/model-viewer` |
+| theatre-js/theatre | Installed, locked | `@theatre/core` only. `@theatre/studio` is AGPL-3.0, so it stays out. |
+| Blender | Submodule | `references/blender__blender` (GitHub mirror; very large, fetch only if needed). Blender MCP is still waiting on the laptop's memory. |
+| KhronosGroup/glTF-Sample-Assets | Submodule | `references/KhronosGroup__glTF-Sample-Assets` (large) |
 
 ## Subject simulators
 
-All of these are reference projects to learn from, not libraries: standalone apps or demos with no published
-package. The plan's first simulation (Switching, Phase 4) is built in CSS and SVG.
+Reference projects to learn from, all as pinned submodules. The plan's first simulation (Switching, Phase 4) is
+built in CSS and SVG.
 
-| Repository | Status |
-| --- | --- |
-| BeforeDaybreak/network-simulator | Reference (Phase 4) |
-| chiragjaiswar0814/NetVision-3D | Reference, and 3D (Phase 8) |
-| Mono-Gen/NetVisualizer | Reference (Phase 4) |
-| Wolfi-OwO/network-visualizer | Reference (Phase 4) |
-| Pochonski/fetchcpu-pocho | Reference (Phase 4) |
-| logisim-evolution/logisim-evolution | Excluded: a Java desktop app |
-| visrealm/vrEmu6502 | Reference (Phase 4); a C emulator with no npm package |
-| pvnx-7/virtual-os-simulator | Reference (Phase 4) |
-| Rudr-1705/OS-Simulator | Reference (Phase 4) |
-| SwayamprakashPatro/OScope | Reference (Phase 4) |
-| dotnet/roslyn | Excluded: the .NET compiler, not something a web app installs |
+| Repository | Status | Where |
+| --- | --- | --- |
+| BeforeDaybreak/network-simulator | Submodule | `references/BeforeDaybreak__network-simulator` |
+| chiragjaiswar0814/NetVision-3D | Submodule | `references/chiragjaiswar0814__NetVision-3D` (3D) |
+| Mono-Gen/NetVisualizer | Submodule | `references/Mono-Gen__NetVisualizer` |
+| Wolfi-OwO/network-visualizer | Submodule | `references/Wolfi-OwO__network-visualizer` |
+| Pochonski/fetchcpu-pocho | Submodule | `references/Pochonski__fetchcpu-pocho` |
+| logisim-evolution/logisim-evolution | Submodule | `references/logisim-evolution__logisim-evolution` (Java desktop app) |
+| visrealm/vrEmu6502 | Submodule | `references/visrealm__vrEmu6502` (C emulator) |
+| pvnx-7/virtual-os-simulator | Submodule | `references/pvnx-7__virtual-os-simulator` |
+| Rudr-1705/OS-Simulator | Submodule | `references/Rudr-1705__OS-Simulator` |
+| SwayamprakashPatro/OScope | Submodule | `references/SwayamprakashPatro__OScope` |
+| dotnet/roslyn | Submodule | `references/dotnet__roslyn` (the .NET compiler; very large) |
 
 ## Learning labs
 
@@ -94,16 +96,16 @@ package. The plan's first simulation (Switching, Phase 4) is built in CSS and SV
 | ueberdosis/tiptap | Installed | `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit` |
 | facebook/lexical | Installed | `lexical`, `@lexical/react` |
 | clauderic/dnd-kit | Installed | `@dnd-kit/core`, `@dnd-kit/sortable` |
-| tldraw/tldraw | Excluded | Its own licence: production use needs a licence key from tldraw, which conflicts with the zero-cost rule. Check the terms before adding it. |
+| tldraw/tldraw | Installed, locked | `tldraw`. Its own licence: production use needs a licence key from tldraw. You're adding it as a plugin yourself; the package is here too, blocked from the app until you decide on the licence. |
 
 ## Learning intelligence
 
 | Repository | Status | Package / notes |
 | --- | --- | --- |
 | open-spaced-repetition/ts-fsrs | Installed | `ts-fsrs` (spaced repetition for Memory & Revision) |
-| ankitects/anki | Excluded | A desktop app. Its scheduling ideas come through FSRS. |
-| h5p/h5p-interactive-video | Excluded | An H5P content type that needs an H5P host, not an npm library |
-| h5p/h5p-branching-scenario | Excluded | Same as above |
+| ankitects/anki | Submodule | `references/ankitects__anki`. A desktop app; the scheduling itself comes through `ts-fsrs`. |
+| h5p/h5p-interactive-video | Submodule | `references/h5p__h5p-interactive-video`. An H5P content type; it needs an H5P host to run. |
+| h5p/h5p-branching-scenario | Submodule | `references/h5p__h5p-branching-scenario`. Same as above. |
 | statelyai/xstate | Installed | `xstate`, `@xstate/react` |
 | apache/echarts | Installed | `echarts` (canvas; keep it to analytics screens) |
 | recharts/recharts | Installed | `recharts` |
@@ -113,10 +115,10 @@ package. The plan's first simulation (Switching, Phase 4) is built in CSS and SV
 | Repository | Status | Package / notes |
 | --- | --- | --- |
 | mozilla/pdf.js | Installed | `pdfjs-dist` |
-| docling-project/docling | Deferred to Phase 3 | It pulls in PyTorch, several GB, too heavy for the 7.28 GiB laptop and 5 GB on C: until documents are in scope. |
-| tesseract-ocr/tesseract | Excluded | A native binary, not a Python or npm library |
-| ocrmypdf/OCRmyPDF | Deferred to Phase 3 | Needs the Tesseract and Ghostscript binaries installed on the machine |
-| pymupdf/PyMuPDF | Excluded | AGPL licence (the plan already excluded it) |
+| docling-project/docling | Optional | `docling==2.159.1`. Pulls in PyTorch (several GB), so not installed by default on the 7.28 GiB laptop. |
+| tesseract-ocr/tesseract | Submodule | `references/tesseract-ocr__tesseract`. A native program; OCRmyPDF uses it once it's installed on the machine. |
+| ocrmypdf/OCRmyPDF | Optional | `ocrmypdf==17.15.1`. Needs the Tesseract and Ghostscript programs on the machine. |
+| pymupdf/PyMuPDF | Optional | `pymupdf==2.3`. **AGPL-3.0 licence**: using it in a networked service means publishing that service's source code, or buying Artifex's licence. Decide before shipping it. |
 
 ## PWA and storage
 
@@ -154,8 +156,8 @@ package. The plan's first simulation (Switching, Phase 4) is built in CSS and SV
 | pypa/pip-audit | Wired | `pip-audit`. It found CVEs in starlette and pydantic-settings, fixed by upgrading. |
 | PyCQA/bandit | Wired | `bandit` |
 | google/osv-scanner | Wired in CI | `v2.8.0`, scans the ASCEND lockfiles |
-| OWASP/ASVS | Reference | A standard to check against, not software |
-| OWASP/CheatSheetSeries | Reference | Documentation, not software |
+| OWASP/ASVS | Submodule | `references/OWASP__ASVS`, the standard to check against |
+| OWASP/CheatSheetSeries | Submodule | `references/OWASP__CheatSheetSeries` |
 
 ## Backend
 
@@ -173,11 +175,11 @@ package. The plan's first simulation (Switching, Phase 4) is built in CSS and SV
 
 | Repository | Status |
 | --- | --- |
-| vercel-labs/agent-skills | Wired: 4 skills in `.claude/skills` |
-| anthropics/skills | Wired: `frontend-design` and `webapp-testing` in `.claude/skills` |
-| microsoft/playwright-mcp | Wired: `/.mcp.json` |
-| ChromeDevTools/chrome-devtools-mcp | Wired: `/.mcp.json` |
-| github/github-mcp-server | Excluded here: it needs a personal GitHub token, which doesn't belong in a shared repo file. Add it in your own Claude Code settings. |
+| vercel-labs/agent-skills | Skills: 4 in `.claude/skills` |
+| anthropics/skills | Skills: `frontend-design` and `webapp-testing` in `.claude/skills` |
+| microsoft/playwright-mcp | MCP: `/.mcp.json` |
+| ChromeDevTools/chrome-devtools-mcp | MCP: `/.mcp.json` |
+| github/github-mcp-server | MCP: `/.mcp.json`, read-only, token from the `GITHUB_PERSONAL_ACCESS_TOKEN` environment variable (none stored in the repo) |
 | shadcn-ui/ui | See Components |
 | motiondivision/motion | See 2D motion |
 | i18next/react-i18next | See PWA and storage |

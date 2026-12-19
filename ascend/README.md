@@ -14,7 +14,9 @@ ASCEND lives here as its own app. It shares nothing with the ARGON lab app at th
 | `api/` | FastAPI + SQLAlchemy + Alembic on PostgreSQL. Argon2id passwords, server-side sessions in an HttpOnly cookie, double-submit CSRF with an Origin check, login rate limiting, roles (`owner`, `student` active; `teacher`, `institution_admin` reserved), and tenant isolation enforced by Postgres row-level security under a non-superuser app role. |
 | `web/` | React 19 + TypeScript + Vite + Tailwind v4. Arabic-first RTL with an English LTR switch, Aurora Glass tokens in dark and light, sign-in, today's tasks, the seven subjects, an owner-only members page, and an install card. Installable PWA: manifest, icons, service worker that never caches API responses. |
 
-Not in Phase 1, on purpose: Three.js, PixiJS, Blender MCP or any WebGL, Next.js, study units, AI features.
+Not in Phase 1, on purpose: WebGL or 3D at runtime, Next.js, study units, AI features. The 3D libraries, GSAP,
+tldraw and Motion Canvas are installed so every repository in the plan is present, but ESLint blocks importing
+them until their phase. `docs/REFERENCES.md` lists every repository and how it is included.
 
 ## Run it locally
 

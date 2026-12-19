@@ -1,0 +1,10 @@
+# Test and quality tools. Edit here, then regenerate requirements-dev.txt:
+#   uv pip compile --universal --python-version 3.13 --generate-hashes requirements-dev.in -o requirements-dev.txt
+-r requirements.in
+-c requirements.txt
+pytest==9.2.0
+httpx2==2.18.1
+ruff==0.17.8
+mypy==2.5.0
+bandit==1.9.4
+pip-audit==2.10.1

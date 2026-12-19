@@ -1,0 +1,29 @@
+# Tool configuration for the ASCEND V3 API. Dependencies are pinned with hashes in
+# requirements.txt (runtime) and requirements-dev.txt (tests and quality tools).
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+# Same roots as pytest's pythonpath, so the test helpers (dbutil, boundaries) sort as first-party.
+src = [".", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["ascend_api", "tests", "migrations"]
+mypy_path = "tests"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]
+addopts = "-ra --strict-markers"
+
+[tool.bandit]
+exclude_dirs = ["tests", ".venv"]

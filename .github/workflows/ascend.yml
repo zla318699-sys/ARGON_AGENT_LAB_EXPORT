@@ -60,6 +60,7 @@ jobs:
           python -m mypy
           python -m bandit -q -c pyproject.toml -r ascend_api
           python -m pip_audit -r requirements.txt
+          python -m pip_audit -r requirements-dev.txt
 
       - name: API tests (Postgres, RLS)
         working-directory: ascend/api

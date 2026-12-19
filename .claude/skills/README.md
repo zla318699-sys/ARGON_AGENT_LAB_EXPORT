@@ -35,7 +35,7 @@ other as `superpowers:<name>`; here each one is just `<name>`.
 
 ## MCP servers (`/.mcp.json`)
 
-Six servers from the ASCEND plan, set up for Claude Code at the repository root. Each one is pinned where its
+Eight servers from the ASCEND plan and your own tools, set up for Claude Code at the repository root. Each one is pinned where its
 project allows it. Nothing was installed or run when they were added; Claude Code asks before it starts a
 project server for the first time.
 
@@ -47,3 +47,20 @@ project server for the first time.
 | `skillspector` | Scan a skill or MCP server for security problems before adding it. | `skillspector[mcp]==2.14.0` (NVIDIA/skillspector), run through `uvx`, so it needs `uv` and Python 3.13. Call `scan_skill` with `use_llm: false` for a static scan that needs no API key; its LLM stage needs a provider key. Static scans can still send dependency names and versions to OSV.dev. |
 | `playwright` | Drive a real browser to test flows end to end. | `@playwright/mcp@0.0.88` (microsoft/playwright-mcp), with `--isolated` so it keeps no browser profile between runs. |
 | `github` | Read the repository, issues and pull requests from inside the agent. | GitHub's hosted server, read-only (`/mcp/readonly`), as the plan asks. It reads your token from the `GITHUB_PERSONAL_ACCESS_TOKEN` environment variable; no token is stored in the repository. Without that variable it won't connect. |
+| `n8n` | Run and manage your local n8n workflows from the agent. | n8n's built-in instance-level MCP server (from n8n 2.33.0), at `${N8N_BASE_URL}/mcp-server/http`, defaulting to `http://localhost:5678`. It sends the token in `N8N_MCP_TOKEN` as a bearer token. It only works from your own laptop, where n8n runs. |
+| `figma` | Read Figma designs and tokens while building. | Figma's official remote server, `https://mcp.figma.com/mcp`. You sign in through your browser (OAuth): run `/mcp`, choose `figma`, then Authenticate. No token is stored. |
+
+### Setting up n8n on Windows
+
+1. In n8n, open **Instance settings → Instance-level MCP**, turn on **Enable MCP access**, then **Connect** and the **API key** tab. Copy the token now: n8n shows it once.
+2. In PowerShell, save it for your user (it stays out of the repository):
+
+   ```powershell
+   setx N8N_MCP_TOKEN "paste-the-token-here"
+   setx N8N_BASE_URL "http://localhost:5678"
+   ```
+
+   `N8N_BASE_URL` is only needed if n8n isn't on port 5678.
+3. Close and reopen the terminal, then start Claude Code in ARGON. It asks once before it connects to a project server.
+
+If the token leaks, rotate it in the same dialog. That revokes the old one.

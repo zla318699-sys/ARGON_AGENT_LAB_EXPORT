@@ -1,0 +1,13 @@
+# Optional, NOT installed by default or in CI. Install only when a phase needs them:
+#   python3 -m pip install -r requirements-optional.txt
+#
+# docling: document understanding for Phase 3. Pulls in PyTorch (several GB).
+docling==2.159.1
+# PyMuPDF: PDF reading. Licence is AGPL-3.0 (or a paid Artifex licence). Using it in a
+# networked service means publishing that service's source, so decide before shipping it.
+pymupdf==2.3
+# OCRmyPDF: OCR for scanned PDFs. Also needs the Tesseract and Ghostscript programs
+# installed on the machine.
+ocrmypdf==17.15.1
+# Manim: animated explanation videos. Needs Cairo, Pango and FFmpeg on the machine.
+manim==0.22.1

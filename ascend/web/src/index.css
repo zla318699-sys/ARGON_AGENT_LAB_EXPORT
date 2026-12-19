@@ -1,0 +1,165 @@
+@import '@fontsource/ibm-plex-sans-arabic/400.css';
+@import '@fontsource/ibm-plex-sans-arabic/500.css';
+@import '@fontsource/ibm-plex-sans-arabic/600.css';
+@import '@fontsource/ibm-plex-sans-arabic/700.css';
+@import 'tailwindcss';
+
+/*
+  Aurora Glass. Palette values come from the ASCEND plan (decided 19 Dec 2026);
+  the final tokens will be set in ADE. Everything below reads from these
+  variables, so a token change re-themes the whole app.
+*/
+:root {
+  --aurora-midnight: #0b1026;
+  --aurora-indigo: #6366f1;
+  --aurora-indigo-strong: #4f46e5; /* indigo with 6.3:1 on white, for text and filled buttons */
+  --aurora-aurora: #38d9ce;
+  --aurora-aurora-deep: #0f766e; /* aurora with 5.4:1 on cloud, for light-mode accents */
+  --aurora-lavender: #a78bfa;
+  --aurora-ice: #bbdfff;
+  --aurora-silver: #d8e2f0;
+  --aurora-cloud: #f5f7ff;
+  --aurora-white: #ffffff;
+
+  --duration-micro: 110ms;
+  --duration-component: 180ms;
+  --duration-screen: 240ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dark is the default: deep space. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ag-canvas: var(--aurora-midnight);
+  --ag-ink: var(--aurora-cloud);
+  --ag-ink-muted: #b8c3d9;
+  --ag-glass: rgb(255 255 255 / 0.06);
+  --ag-glass-strong: rgb(255 255 255 / 0.1);
+  --ag-glass-border: rgb(216 226 240 / 0.16);
+  --ag-glass-highlight: rgb(255 255 255 / 0.14);
+  --ag-accent: var(--aurora-aurora);
+  --ag-accent-ink: var(--aurora-midnight);
+  --ag-accent-soft: rgb(56 217 206 / 0.14);
+  --ag-secondary: var(--aurora-lavender);
+  --ag-focus: var(--aurora-aurora);
+  --ag-danger: #fda4af;
+  --ag-danger-soft: rgb(253 164 175 / 0.12);
+  --aurora-glow-1: rgb(99 102 241 / 0.35);
+  --aurora-glow-2: rgb(56 217 206 / 0.22);
+  --aurora-glow-3: rgb(167 139 250 / 0.22);
+}
+
+/* Light: icy glass. */
+[data-theme='light'] {
+  color-scheme: light;
+  --ag-canvas: var(--aurora-cloud);
+  --ag-ink: var(--aurora-midnight);
+  --ag-ink-muted: #475069;
+  --ag-glass: rgb(255 255 255 / 0.62);
+  --ag-glass-strong: rgb(255 255 255 / 0.82);
+  --ag-glass-border: rgb(11 16 38 / 0.1);
+  --ag-glass-highlight: rgb(255 255 255 / 0.9);
+  --ag-accent: var(--aurora-indigo-strong);
+  --ag-accent-ink: var(--aurora-white);
+  --ag-accent-soft: rgb(99 102 241 / 0.12);
+  --ag-secondary: var(--aurora-aurora-deep);
+  --ag-focus: var(--aurora-indigo-strong);
+  --ag-danger: #b42318;
+  --ag-danger-soft: rgb(180 35 24 / 0.08);
+  --aurora-glow-1: rgb(187 223 255 / 0.9);
+  --aurora-glow-2: rgb(56 217 206 / 0.18);
+  --aurora-glow-3: rgb(167 139 250 / 0.2);
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --color-canvas: var(--ag-canvas);
+  --color-ink: var(--ag-ink);
+  --color-ink-muted: var(--ag-ink-muted);
+  --color-glass: var(--ag-glass);
+  --color-glass-strong: var(--ag-glass-strong);
+  --color-glass-border: var(--ag-glass-border);
+  --color-accent: var(--ag-accent);
+  --color-accent-ink: var(--ag-accent-ink);
+  --color-accent-soft: var(--ag-accent-soft);
+  --color-secondary: var(--ag-secondary);
+  --color-danger: var(--ag-danger);
+  --color-danger-soft: var(--ag-danger-soft);
+  --radius-glass: 1.5rem;
+  --radius-control: 0.875rem;
+}
+
+html {
+  background: var(--ag-canvas);
+  color: var(--ag-ink);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  line-height: 1.7; /* Arabic needs room above and below */
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, var(--aurora-glow-1), transparent 60%),
+    radial-gradient(50rem 30rem at 0% 20%, var(--aurora-glow-2), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, var(--aurora-glow-3), transparent 60%), var(--ag-canvas);
+  background-attachment: fixed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ag-focus);
+  outline-offset: 3px;
+}
+
+/* Glass surface: the one material the app is built from. */
+.glass {
+  background: var(--ag-glass);
+  border: 1px solid var(--ag-glass-border);
+  border-radius: var(--radius-glass);
+  box-shadow:
+    inset 0 1px 0 var(--ag-glass-highlight),
+    0 24px 48px -24px rgb(11 16 38 / 0.45);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--ag-glass-strong);
+  }
+}
+
+.screen-enter {
+  animation: screen-in var(--duration-screen) var(--ease-out) both;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.skeleton {
+  background: var(--ag-glass-strong);
+  border-radius: var(--radius-control);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

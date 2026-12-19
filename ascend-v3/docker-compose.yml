@@ -1,0 +1,22 @@
+# Postgres 17 for local development and tests only (build prompt sections 2 and 13).
+# Own project name, port and volume, so nothing here touches the old ASCEND projects.
+# Usage: cp .env.example .env (fill it in), then: docker compose up -d --wait
+name: ascend-v3
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: ${ASCEND_PG_SUPERUSER_PASSWORD:?Set ASCEND_PG_SUPERUSER_PASSWORD in ascend-v3/.env (see .env.example)}
+    ports:
+      - '127.0.0.1:55432:5432'
+    volumes:
+      - ascend_v3_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  ascend_v3_pgdata:

@@ -13,8 +13,24 @@ const dashboard = {
     { id: 's2', code: 'databases', title: 'Databases' },
   ],
   tasks: [
-    { id: 't1', kind: 'study', title: 'مفهوم الـPacket Switching', minutes: 25, dueOn: '2026-12-19', done: false, subject: 'Switching' },
-    { id: 't2', kind: 'review', title: 'مراجعة متأخرة', minutes: 10, dueOn: '2026-12-18', done: true, subject: 'Databases' },
+    {
+      id: 't1',
+      kind: 'study',
+      title: 'مفهوم الـPacket Switching',
+      minutes: 25,
+      dueOn: '2026-12-19',
+      done: false,
+      subject: 'Switching',
+    },
+    {
+      id: 't2',
+      kind: 'review',
+      title: 'مراجعة متأخرة',
+      minutes: 10,
+      dueOn: '2026-12-18',
+      done: true,
+      subject: 'Databases',
+    },
   ],
 };
 

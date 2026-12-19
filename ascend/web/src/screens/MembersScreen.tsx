@@ -1,22 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api, type Member } from '../api/client';
+import { api } from '../api/client';
 import { Badge, Button, GlassCard, Notice, Skeleton } from '../ds';
+import { useResource } from '../hooks/useResource';
 import { useI18n } from '../i18n/I18nProvider';
-
-type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; members: Member[] };
 
 export function MembersScreen() {
   const { t } = useI18n();
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
-
-  const fetchMembers = useCallback(() => {
-    setLoad({ status: 'loading' });
-    api
-      .members()
-      .then((members) => setLoad({ status: 'ready', members }))
-      .catch(() => setLoad({ status: 'error' }));
-  }, []);
-  useEffect(fetchMembers, [fetchMembers]);
+  const [load, fetchMembers] = useResource(api.members);
 
   return (
     <GlassCard aria-labelledby="members-title" className="screen-enter">
@@ -38,12 +27,15 @@ export function MembersScreen() {
         </div>
       )}
       {load.status === 'ready' &&
-        (load.members.length <= 1 ? (
+        (load.data.length <= 1 ? (
           <p className="text-ink-muted">{t('members.empty')}</p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {load.members.map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-glass-border bg-glass px-4 py-3">
+            {load.data.map((m) => (
+              <li
+                key={m.id}
+                className="flex items-center justify-between gap-3 rounded-[var(--radius-control)] border border-glass-border bg-glass px-4 py-3"
+              >
                 <div className="min-w-0">
                   <p className="font-medium">
                     <bdi>{m.displayName}</bdi>

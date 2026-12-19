@@ -2,7 +2,14 @@
   ASCEND design system, Phase 1. Dumb parts: props in, callbacks out, no
   fetching, routing or translation. Colours and sizes come from tokens only.
 */
-import { forwardRef, useId, type ButtonHTMLAttributes, type HTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import {
+  forwardRef,
+  useId,
+  type ButtonHTMLAttributes,
+  type HTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
 
 const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' ');
 
@@ -71,13 +78,23 @@ export function TextField({ label, className, ...rest }: TextFieldProps) {
   );
 }
 
-export function Badge({ tone = 'accent', children }: { tone?: 'accent' | 'secondary' | 'danger'; children: ReactNode }) {
+export function Badge({
+  tone = 'accent',
+  children,
+}: {
+  tone?: 'accent' | 'secondary' | 'danger';
+  children: ReactNode;
+}) {
   const tones = {
     accent: 'bg-accent-soft text-ink',
     secondary: 'border border-glass-border text-ink',
     danger: 'bg-danger-soft text-danger',
   } as const;
-  return <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', tones[tone])}>{children}</span>;
+  return (
+    <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', tones[tone])}>
+      {children}
+    </span>
+  );
 }
 
 export function Skeleton({ className }: { className?: string }) {

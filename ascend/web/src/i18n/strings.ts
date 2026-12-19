@@ -46,7 +46,7 @@ const ar = {
   'role.student': 'طالب',
   'role.teacher': 'مدرس',
   'role.institution_admin': 'مسؤول معهد',
-  'loading': 'جارٍ التحميل',
+  loading: 'جارٍ التحميل',
 } as const;
 
 export type MessageKey = keyof typeof ar;

@@ -41,7 +41,10 @@ export function Shell({ user }: { user: User }) {
   const isOwner = user.role === 'owner';
   const current = route === 'members' && isOwner ? 'members' : 'home';
 
-  const tabs = [{ id: 'home' as const, label: t('nav.home') }, ...(isOwner ? [{ id: 'members' as const, label: t('nav.members') }] : [])];
+  const tabs = [
+    { id: 'home' as const, label: t('nav.home') },
+    ...(isOwner ? [{ id: 'members' as const, label: t('nav.members') }] : []),
+  ];
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-5 px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -72,7 +75,11 @@ export function Shell({ user }: { user: User }) {
           <Button variant="quiet" onClick={toggle}>
             {theme === 'dark' ? t('pref.theme.toLight') : t('pref.theme.toDark')}
           </Button>
-          <Button variant="quiet" onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')} lang={locale === 'ar' ? 'en' : 'ar'}>
+          <Button
+            variant="quiet"
+            onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
+            lang={locale === 'ar' ? 'en' : 'ar'}
+          >
             {t('pref.language')}
           </Button>
           <Button variant="quiet" onClick={signOut}>

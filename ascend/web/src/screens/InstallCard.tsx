@@ -11,7 +11,9 @@ export function InstallCard() {
       <h2 id="install-title" className="text-lg font-semibold">
         {state === 'installed' ? t('install.done') : t('install.title')}
       </h2>
-      {state !== 'installed' && <p className="text-sm text-ink-muted">{state === 'ios' ? t('install.ios') : t('install.body')}</p>}
+      {state !== 'installed' && (
+        <p className="text-sm text-ink-muted">{state === 'ios' ? t('install.ios') : t('install.body')}</p>
+      )}
       {state === 'available' && (
         <Button onClick={install} className="mt-auto self-start">
           {t('install.action')}

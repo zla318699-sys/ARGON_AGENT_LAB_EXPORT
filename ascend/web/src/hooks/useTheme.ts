@@ -13,7 +13,9 @@ export function useTheme() {
   const [theme, setTheme] = useState<Theme>(initial);
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b1026' : '#f5f7ff');
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#0b1026' : '#f5f7ff');
   }, [theme]);
   const toggle = useCallback(() => {
     setTheme((t) => {

@@ -84,7 +84,10 @@ export function SignInScreen() {
         <div className="flex flex-wrap gap-2">
           {DEMO.map((d) => (
             <Button key={d.email} type="button" variant="quiet" onClick={() => setEmail(d.email)}>
-              {t(d.key)} <bdi dir="ltr" className="font-normal text-ink-muted">{d.email}</bdi>
+              {t(d.key)}{' '}
+              <bdi dir="ltr" className="font-normal text-ink-muted">
+                {d.email}
+              </bdi>
             </Button>
           ))}
         </div>

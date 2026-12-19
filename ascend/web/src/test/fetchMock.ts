@@ -24,4 +24,10 @@ export const student = {
   tenant: { slug: 'ascend-demo', name: 'ASCEND التجريبي' },
 };
 
-export const owner = { ...student, id: 'u0', displayName: 'مالك المنصة', email: 'owner@ascend.demo', role: 'owner' as const };
+export const owner = {
+  ...student,
+  id: 'u0',
+  displayName: 'مالك المنصة',
+  email: 'owner@ascend.demo',
+  role: 'owner' as const,
+};

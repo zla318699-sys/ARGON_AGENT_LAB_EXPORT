@@ -1,29 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
 import { api, type Dashboard, type User } from '../api/client';
 import { Badge, Button, GlassCard, Notice, Skeleton } from '../ds';
 import { useI18n } from '../i18n/I18nProvider';
+import { useResource, type Resource } from '../hooks/useResource';
 import { InstallCard } from './InstallCard';
 
-type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: Dashboard };
+type Load = Resource<Dashboard>;
 
 export function HomeScreen({ user }: { user: User }) {
   const { t, formatDate } = useI18n();
-  const [load, setLoad] = useState<Load>({ status: 'loading' });
-
-  const fetchDashboard = useCallback(() => {
-    setLoad({ status: 'loading' });
-    api
-      .dashboard()
-      .then((data) => setLoad({ status: 'ready', data }))
-      .catch(() => setLoad({ status: 'error' }));
-  }, []);
-
-  useEffect(fetchDashboard, [fetchDashboard]);
+  const [load, fetchDashboard] = useResource(api.dashboard);
 
   return (
     <div className="screen-enter grid gap-4 md:grid-cols-6">
       <header className="flex flex-col gap-1 md:col-span-6">
-        <p className="min-h-[1.7em] text-sm text-ink-muted">{load.status === 'ready' ? formatDate(load.data.date) : ''}</p>
+        <p className="min-h-[1.7em] text-sm text-ink-muted">
+          {load.status === 'ready' ? formatDate(load.data.date) : ''}
+        </p>
         <h1 className="text-3xl font-bold">
           {t('home.greeting', { name: '' })}
           <bdi>{user.displayName}</bdi>
@@ -45,7 +37,11 @@ export function HomeScreen({ user }: { user: User }) {
         {load.status === 'ready' ? (
           <ul className="grid grid-cols-2 gap-2 @md:grid-cols-4 @3xl:grid-cols-7">
             {load.data.subjects.map((s) => (
-              <li key={s.id} className="rounded-[var(--radius-control)] border border-glass-border bg-glass px-3 py-3 text-sm font-medium" dir="auto">
+              <li
+                key={s.id}
+                className="rounded-[var(--radius-control)] border border-glass-border bg-glass px-3 py-3 text-sm font-medium"
+                dir="auto"
+              >
                 {s.title}
               </li>
             ))}
@@ -98,14 +94,19 @@ function TodayTasks({ load, onRetry }: { load: Load; onRetry: () => void }) {
     <div className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
         {title}
-        {tasks.length > 0 && <span className="text-sm text-ink-muted">{t('home.todayCount', { count: done, total: tasks.length })}</span>}
+        {tasks.length > 0 && (
+          <span className="text-sm text-ink-muted">{t('home.todayCount', { count: done, total: tasks.length })}</span>
+        )}
       </div>
       {tasks.length === 0 ? (
         <p className="text-ink-muted">{t('home.empty')}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {tasks.map((task) => (
-            <li key={task.id} className="flex items-center gap-3 rounded-[var(--radius-control)] border border-glass-border bg-glass px-4 py-3">
+            <li
+              key={task.id}
+              className="flex items-center gap-3 rounded-[var(--radius-control)] border border-glass-border bg-glass px-4 py-3"
+            >
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={task.kind === 'study' ? 'accent' : 'secondary'}>{t(`task.${task.kind}`)}</Badge>

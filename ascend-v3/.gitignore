@@ -1,0 +1,17 @@
+# Local environment and secrets (the repo root also ignores .env*, node_modules, dist, build, coverage, *.log)
+.env
+.venv/
+
+# Python caches
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Web build and test output
+*.tsbuildinfo
+test-results/
+playwright-report/
+
+# Offline vulnerability databases downloaded by osv-scanner
+.osv-db/

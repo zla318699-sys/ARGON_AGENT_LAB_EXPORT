@@ -35,7 +35,7 @@ other as `superpowers:<name>`; here each one is just `<name>`.
 
 ## MCP servers (`/.mcp.json`)
 
-Four servers from the ASCEND plan, set up for Claude Code at the repository root. Each one is pinned where its
+Five servers from the ASCEND plan, set up for Claude Code at the repository root. Each one is pinned where its
 project allows it. Nothing was installed or run when they were added; Claude Code asks before it starts a
 project server for the first time.
 
@@ -45,3 +45,4 @@ project server for the first time.
 | `shadcn` | Search and view shadcn registry components. | The shadcn CLI's own MCP server, `shadcn@4.24.1 mcp`. It can also install components into the project, so review what it adds. |
 | `motion` | Search Motion's documentation for animation work. | Motion's free hosted server at `https://mcp.motion.dev`, no key. The Motion+ server (`/plus`) needs a paid account and is not configured. Hosted, so there is no version to pin. |
 | `skillspector` | Scan a skill or MCP server for security problems before adding it. | `skillspector[mcp]==2.14.0` (NVIDIA/skillspector), run through `uvx`, so it needs `uv` and Python 3.13. Call `scan_skill` with `use_llm: false` for a static scan that needs no API key; its LLM stage needs a provider key. Static scans can still send dependency names and versions to OSV.dev. |
+| `playwright` | Drive a real browser to test flows end to end. | `@playwright/mcp@0.0.88` (microsoft/playwright-mcp), with `--isolated` so it keeps no browser profile between runs. |

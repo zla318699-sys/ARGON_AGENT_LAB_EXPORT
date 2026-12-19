@@ -52,6 +52,15 @@ jobs:
         working-directory: ascend/api
         run: ./scripts/setup_local_db.sh
 
+      - name: API lint, types and security
+        working-directory: ascend/api
+        run: |
+          python -m ruff check .
+          python -m ruff format --check .
+          python -m mypy
+          python -m bandit -q -c pyproject.toml -r ascend_api
+          python -m pip_audit -r requirements.txt
+
       - name: API tests (Postgres, RLS)
         working-directory: ascend/api
         run: python -m pytest -q
@@ -60,12 +69,15 @@ jobs:
         working-directory: ascend/web
         run: npm ci --no-audit --no-fund
 
-      - name: Type-check, unit tests, build
+      - name: Type-check, ESLint, format, audit, unit tests, builds
         working-directory: ascend/web
         run: |
           npm run lint
+          npm run format:check
+          npm audit --audit-level=moderate
           npm test
           npm run build
+          npm run build-storybook -- --quiet
 
       - name: End-to-end (phone and desktop)
         working-directory: ascend/web
@@ -78,3 +90,36 @@ jobs:
         with:
           name: playwright-report
           path: ascend/web/test-results
+
+  security:
+    name: Secrets, dependency and code scans
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Install gitleaks and osv-scanner (pinned)
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
+
+      - name: Secrets in this branch's commits (gitleaks)
+        run: gitleaks git . --no-banner --redact --log-opts="origin/${{ github.base_ref || 'main' }}..HEAD"
+
+      - name: Known vulnerabilities in ASCEND dependencies (osv-scanner)
+        run: osv-scanner scan source -r ascend
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Code scan (semgrep)
+        run: |
+          python -m pip install semgrep==1.190.0
+          semgrep scan --config p/default --metrics off --error ascend/api/ascend_api ascend/web/src

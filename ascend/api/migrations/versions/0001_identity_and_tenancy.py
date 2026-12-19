@@ -2,6 +2,7 @@
 
 Revision ID: 0001
 """
+
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects import postgresql
@@ -79,8 +80,7 @@ def upgrade() -> None:
         )
     op.execute("ALTER TABLE tenants ENABLE ROW LEVEL SECURITY")
     op.execute(
-        "CREATE POLICY tenants_self ON tenants "
-        "USING (id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)"
+        "CREATE POLICY tenants_self ON tenants USING (id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)"
     )
 
     # Sign-in has to find a user before the tenant is known. These two narrow

@@ -11,7 +11,7 @@ class Base(DeclarativeBase):
     pass
 
 
-class Role(str, enum.Enum):
+class Role(enum.StrEnum):
     owner = "owner"
     student = "student"
     # Planned for later phases; no Phase 1 route accepts them yet.

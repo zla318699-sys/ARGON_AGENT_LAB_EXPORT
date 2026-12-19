@@ -1,10 +1,10 @@
 import pytest
+from conftest import sign_in
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from ascend_api.db import make_session_factory, system_scope, tenant_scope
 from ascend_api.models import Subject, Tenant, User
-from conftest import sign_in
 
 
 def test_student_cannot_open_owner_routes(client):
@@ -53,14 +53,11 @@ def test_rls_scopes_rows_to_the_current_tenant(database):
 
 def test_app_role_is_not_privileged(database):
     with database["app"].connect() as conn:
-        row = conn.execute(
-            text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")
-        ).one()
+        row = conn.execute(text("SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user")).one()
     assert row == (False, False)
 
 
 def test_app_role_cannot_write_users(database):
     factory = make_session_factory(database["app"])
-    with pytest.raises(Exception, match="permission denied"):
-        with system_scope(factory) as db:
-            db.execute(text("UPDATE users SET role = 'owner'"))
+    with pytest.raises(Exception, match="permission denied"), system_scope(factory) as db:
+        db.execute(text("UPDATE users SET role = 'owner'"))

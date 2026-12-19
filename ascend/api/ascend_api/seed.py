@@ -36,9 +36,12 @@ def seed_demo(engine: Engine, password: str, today: date | None = None) -> None:
         db.add_all([demo, other])
         db.flush()
 
-        owner = User(tenant_id=demo.id, email="owner@ascend.demo", display_name="مالك المنصة", role=Role.owner, password_hash=pw)
-        student = User(tenant_id=demo.id, email="student@ascend.demo", display_name="طالب تجريبي", role=Role.student, password_hash=pw)
-        outsider = User(tenant_id=other.id, email="student@other.demo", display_name="طالب من معهد آخر", role=Role.student, password_hash=pw)
+        def user(tenant: Tenant, email: str, name: str, role: Role) -> User:
+            return User(tenant_id=tenant.id, email=email, display_name=name, role=role, password_hash=pw)
+
+        owner = user(demo, "owner@ascend.demo", "مالك المنصة", Role.owner)
+        student = user(demo, "student@ascend.demo", "طالب تجريبي", Role.student)
+        outsider = user(other, "student@other.demo", "طالب من معهد آخر", Role.student)
         db.add_all([owner, student, outsider])
         db.flush()
 
@@ -55,8 +58,17 @@ def seed_demo(engine: Engine, password: str, today: date | None = None) -> None:
             ("review", "visual-basic", "مراجعة متأخرة: المتغيرات وأنواعها", 10, today - timedelta(days=1)),
         ]
         for kind, code, title, minutes, due in tasks:
-            db.add(StudyTask(tenant_id=demo.id, user_id=student.id, subject_id=by_code[code].id,
-                             kind=kind, title=title, minutes=minutes, due_on=due))
+            db.add(
+                StudyTask(
+                    tenant_id=demo.id,
+                    user_id=student.id,
+                    subject_id=by_code[code].id,
+                    kind=kind,
+                    title=title,
+                    minutes=minutes,
+                    due_on=due,
+                )
+            )
 
 
 def main() -> None:
@@ -67,7 +79,8 @@ def main() -> None:
     engine = create_engine(url)
     seed_demo(engine, password)
     with Session(engine) as db:
-        print("Seeded", db.scalar(select(User).where(User.email == "student@ascend.demo")).email)
+        seeded = db.scalar(select(User).where(User.email == "student@ascend.demo"))
+        print("Seeded", seeded.email if seeded else "nothing")
 
 
 if __name__ == "__main__":

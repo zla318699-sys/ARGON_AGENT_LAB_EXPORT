@@ -1,7 +1,8 @@
 import uuid
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
@@ -53,7 +54,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker[S
         return _error(exc.status_code, str(exc.detail))
 
     @app.middleware("http")
-    async def csrf_and_origin(request: Request, call_next):
+    async def csrf_and_origin(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
         if request.method in UNSAFE_METHODS:
             origin = request.headers.get("origin")
             if origin is not None and origin not in settings.allowed_origins:
@@ -91,7 +92,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker[S
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "not_signed_in")
         return Principal(row.user_id, row.tenant_id, Role(row.role), digest)
 
-    def require_roles(*roles: Role):
+    def require_roles(*roles: Role) -> Callable[[Principal], Principal]:
         def dependency(principal: Annotated[Principal, Depends(current_principal)]) -> Principal:
             if principal.role not in roles:
                 raise HTTPException(status.HTTP_403_FORBIDDEN, "forbidden")
@@ -99,7 +100,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker[S
 
         return dependency
 
-    def user_payload(db: Session, principal: Principal) -> dict:
+    def user_payload(db: Session, principal: Principal) -> dict[str, Any]:
         user = db.get(User, principal.user_id)
         tenant = db.get(Tenant, principal.tenant_id)
         if user is None or tenant is None:
@@ -113,17 +114,17 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker[S
         }
 
     @app.get("/api/health")
-    def health() -> dict:
+    def health() -> dict[str, Any]:
         return {"status": "ok"}
 
     @app.get("/api/auth/csrf")
-    def csrf(response: Response) -> dict:
+    def csrf(response: Response) -> dict[str, Any]:
         token = new_token()
         set_cookie(response, CSRF_COOKIE, token, http_only=False, max_age=settings.session_ttl_hours * 3600)
         return {"csrfToken": token}
 
     @app.post("/api/auth/login")
-    def login(body: LoginBody, request: Request, response: Response) -> dict:
+    def login(body: LoginBody, request: Request, response: Response) -> dict[str, Any]:
         email = body.email.strip().lower()
         ip = request.client.host if request.client else "unknown"
         account_key, ip_key = f"{ip}|{email}", ip
@@ -173,12 +174,12 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker[S
         return response
 
     @app.get("/api/auth/me")
-    def me(principal: Annotated[Principal, Depends(current_principal)]) -> dict:
+    def me(principal: Annotated[Principal, Depends(current_principal)]) -> dict[str, Any]:
         with tenant_scope(factory, principal.tenant_id) as db:
             return {"user": user_payload(db, principal)}
 
     @app.get("/api/me/dashboard")
-    def dashboard(principal: Annotated[Principal, Depends(require_roles(Role.student, Role.owner))]) -> dict:
+    def dashboard(principal: Annotated[Principal, Depends(require_roles(Role.student, Role.owner))]) -> dict[str, Any]:
         today = date.today()
         with tenant_scope(factory, principal.tenant_id) as db:
             subjects = db.scalars(select(Subject).order_by(Subject.position)).all()
@@ -206,7 +207,7 @@ def create_app(settings: Settings | None = None, session_factory: sessionmaker[S
             }
 
     @app.get("/api/owner/members")
-    def members(principal: Annotated[Principal, Depends(require_roles(Role.owner))]) -> dict:
+    def members(principal: Annotated[Principal, Depends(require_roles(Role.owner))]) -> dict[str, Any]:
         with tenant_scope(factory, principal.tenant_id) as db:
             users = db.scalars(select(User).order_by(User.role, User.display_name)).all()
             return {

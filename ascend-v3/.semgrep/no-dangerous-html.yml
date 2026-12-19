@@ -1,0 +1,15 @@
+rules:
+  - id: no-dangerous-html
+    message: >-
+      Raw HTML sinks bypass React's escaping and open the door to XSS. Render text through JSX,
+      or sanitise through a reviewed helper added with its own tests.
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-either:
+      - pattern: <$EL dangerouslySetInnerHTML={$HTML} />
+      - pattern: <$EL dangerouslySetInnerHTML={$HTML}>$...CHILDREN</$EL>
+      - pattern: $NODE.innerHTML = $VALUE
+      - pattern: $NODE.outerHTML = $VALUE
+      - pattern: $NODE.insertAdjacentHTML(...)
+      - pattern: document.write(...)
+      - pattern: document.writeln(...)

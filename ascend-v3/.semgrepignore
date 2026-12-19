@@ -1,0 +1,10 @@
+# This list replaces Semgrep's defaults, which skip tests/ directories: test helpers are scanned too.
+node_modules/
+dist/
+coverage/
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.semgrep/

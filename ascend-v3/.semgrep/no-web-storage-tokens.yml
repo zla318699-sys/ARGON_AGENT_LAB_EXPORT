@@ -1,0 +1,22 @@
+rules:
+  - id: no-web-storage-tokens
+    message: >-
+      Web Storage may hold only the theme and the language (keys ascend.theme and ascend.lang).
+      Sessions and tokens live in the HttpOnly session cookie (build prompt, section 14).
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-either:
+      - pattern: sessionStorage
+      - pattern: $W.sessionStorage
+      - pattern: localStorage[$KEY] = $VALUE
+      - pattern: $W.localStorage[$KEY] = $VALUE
+      - pattern: localStorage.$PROP = $VALUE
+      - pattern: $W.localStorage.$PROP = $VALUE
+      - patterns:
+          - pattern-either:
+              - pattern: localStorage.setItem($KEY, ...)
+              - pattern: $W.localStorage.setItem($KEY, ...)
+          - pattern-not: localStorage.setItem("ascend.theme", ...)
+          - pattern-not: localStorage.setItem("ascend.lang", ...)
+          - pattern-not: $W.localStorage.setItem("ascend.theme", ...)
+          - pattern-not: $W.localStorage.setItem("ascend.lang", ...)

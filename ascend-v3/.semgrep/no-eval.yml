@@ -1,0 +1,11 @@
+rules:
+  - id: no-eval
+    message: Code must not be built from strings (eval, Function, or string timers).
+    severity: ERROR
+    languages: [typescript, javascript]
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: Function(...)
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)

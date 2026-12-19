@@ -1,0 +1,48 @@
+rules:
+  - id: no-sql-string-building
+    message: >-
+      SQL built with f-strings, %, .format or + can be injected. Pass values as bound parameters,
+      and compose identifiers with psycopg.sql (sql.SQL(...).format(sql.Identifier(...))).
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      # A built string handed to a database execution method (not to any method named like one).
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.$EXEC(f"...", ...)
+              - pattern: $DB.$EXEC("..." % $X, ...)
+              - pattern: $DB.$EXEC("...".format(...), ...)
+              - pattern: $DB.$EXEC("..." + $X, ...)
+              - pattern: $DB.$EXEC($X + "...", ...)
+              - patterns:
+                  - pattern-either:
+                      - pattern-inside: |
+                          $Q = f"..."
+                          ...
+                      - pattern-inside: |
+                          $Q = "..." % $X
+                          ...
+                      - pattern-inside: |
+                          $Q = "...".format(...)
+                          ...
+                      - pattern-inside: |
+                          $Q = "..." + $X
+                          ...
+                      - pattern-inside: |
+                          $Q = $X + "..."
+                          ...
+                  - pattern: $DB.$EXEC($Q, ...)
+          - metavariable-regex:
+              metavariable: $EXEC
+              regex: ^(execute|executemany|exec_driver_sql)$
+      # A built string wrapped as SQL text, which would otherwise look safe downstream.
+      - pattern: sqlalchemy.text(f"...", ...)
+      - pattern: sqlalchemy.text("..." % $X, ...)
+      - pattern: sqlalchemy.text("...".format(...), ...)
+      - pattern: sqlalchemy.text("..." + $X, ...)
+      - pattern: sqlalchemy.text($X + "...", ...)
+      - pattern: psycopg.sql.SQL(f"...")
+      - pattern: psycopg.sql.SQL("..." % $X)
+      - pattern: psycopg.sql.SQL("...".format(...))
+      - pattern: psycopg.sql.SQL("..." + $X)
+      - pattern: psycopg.sql.SQL($X + "...")

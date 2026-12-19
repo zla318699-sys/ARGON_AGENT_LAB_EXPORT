@@ -1,0 +1,14 @@
+rules:
+  - id: no-tls-verify-off
+    message: >-
+      TLS verification must stay on. Behind a proxy, point the client at the proxy's CA bundle
+      instead of turning verification off.
+    severity: ERROR
+    languages: [python]
+    pattern-either:
+      - pattern: $CALL(..., verify=False, ...)
+      - pattern: ssl._create_unverified_context(...)
+      - pattern: $CTX.check_hostname = False
+      - pattern: $CTX.verify_mode = ssl.CERT_NONE
+      - pattern: urllib3.disable_warnings(...)
+      - pattern: os.environ["PYTHONHTTPSVERIFY"] = "0"

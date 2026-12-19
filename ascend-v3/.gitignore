@@ -15,3 +15,4 @@ playwright-report/
 
 # Offline vulnerability databases downloaded by osv-scanner
 .osv-db/
+.verify-logs/

@@ -14,6 +14,7 @@ from pathlib import Path
 
 import psycopg
 from psycopg import sql
+from psycopg.rows import TupleRow
 from sqlalchemy.engine import make_url
 
 ADMIN_URL_VARIABLE = "ASCEND_TEST_ADMIN_URL"
@@ -53,10 +54,23 @@ def throwaway_database() -> Iterator[str]:
     """Create ``ascend_test_<hex>``, yield its libpq URL, and always drop it afterwards."""
     admin = admin_url()
     name = f"ascend_test_{uuid.uuid4().hex[:12]}"
-    with psycopg.connect(admin, autocommit=True) as conn:
+    with _admin_connection(admin) as conn:
         conn.execute(sql.SQL("create database {}").format(sql.Identifier(name)))
     try:
         yield make_url(admin).set(database=name).render_as_string(hide_password=False)
     finally:
-        with psycopg.connect(admin, autocommit=True) as conn:
+        with _admin_connection(admin) as conn:
             conn.execute(sql.SQL("drop database if exists {} with (force)").format(sql.Identifier(name)))
+
+
+def _admin_connection(admin: str) -> psycopg.Connection[TupleRow]:
+    """Connect as the admin role; on failure say where and how to start Postgres, never echoing the password."""
+    try:
+        return psycopg.connect(admin, autocommit=True, connect_timeout=10)
+    except psycopg.OperationalError as error:
+        url = make_url(admin)
+        reason = str(error).strip().splitlines()[0] if str(error).strip() else type(error).__name__
+        raise RuntimeError(
+            f"Cannot connect to Postgres at {url.host}:{url.port} ({reason}). "
+            "If it is not running, start it from ascend-v3 with: docker compose up -d --wait"
+        ) from error

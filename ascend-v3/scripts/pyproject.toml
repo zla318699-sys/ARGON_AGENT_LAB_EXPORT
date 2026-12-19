@@ -9,7 +9,8 @@ target-version = "py313"
 select = ["E", "F", "I", "B", "UP", "S", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101"]
+# Tests assert, and drive git with fixed arguments in throwaway repositories.
+"tests/*" = ["S101", "S603", "S607"]
 
 [tool.mypy]
 python_version = "3.13"
@@ -21,3 +22,6 @@ exclude = ["^build/"]
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.bandit]
+exclude_dirs = ["tests"]

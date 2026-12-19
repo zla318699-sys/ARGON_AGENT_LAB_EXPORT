@@ -1,0 +1,79 @@
+# ASCEND V3 phase gates (ascend-v3/scripts/verify.py).
+# Manual runs only: automatic triggers wait for Zain's approval (ascend-v3/docs/DECISIONS.md).
+name: ascend-v3
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ascend-v3-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Throwaway database for this run only, reachable only from the runner: not a secret.
+      ASCEND_TEST_ADMIN_URL: postgresql://postgres:ci-${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:55432/postgres
+    services:
+      postgres:
+        image: postgres:17@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
+        env:
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 127.0.0.1:55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # gitleaks reads the history, and the legacy check compares ascend/ with origin/main.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Install the Python tools from the hashed lockfile
+        run: |
+          python -m venv ascend-v3/.venv
+          ascend-v3/.venv/bin/python -m pip install --require-hashes -r ascend-v3/api/requirements-dev.txt
+
+      - name: Install the web dependencies from the lockfile
+        working-directory: ascend-v3/web
+        run: npm ci
+
+      - name: Install Semgrep, osv-scanner and the gitleaks image
+        run: |
+          pipx install semgrep==1.190.0
+          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.8.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          docker pull zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+
+      - name: Run every gate
+        run: ascend-v3/.venv/bin/python ascend-v3/scripts/verify.py
+
+      - name: Keep the gate logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ascend-v3-verify-logs
+          path: ascend-v3/.verify-logs/
+          retention-days: 7

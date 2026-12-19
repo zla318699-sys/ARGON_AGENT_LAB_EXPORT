@@ -66,3 +66,13 @@ def test_admin_url_falls_back_to_the_env_file(tmp_path: Path) -> None:
 
 def test_to_sqlalchemy_url_uses_psycopg_driver() -> None:
     assert to_sqlalchemy_url("postgresql://u:p@h:5/db") == "postgresql+psycopg://u:p@h:5/db"
+
+
+def test_unreachable_postgres_says_where_and_how_to_start_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ASCEND_TEST_ADMIN_URL", "postgresql://postgres:pw-SENTINEL-9@127.0.0.1:9/postgres")
+    with pytest.raises(RuntimeError) as excinfo, throwaway_database():
+        pass
+    message = str(excinfo.value)
+    assert "127.0.0.1:9" in message
+    assert "docker compose up -d --wait" in message
+    assert "pw-SENTINEL-9" not in message

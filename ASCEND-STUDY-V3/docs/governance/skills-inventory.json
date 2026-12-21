@@ -1,0 +1,311 @@
+{
+  "generated_at": "2026-12-21T10:13:31+00:00",
+  "scanned_roots": [
+    "/root/.claude",
+    "/home/claude/.claude",
+    "/home/user/ARGON_AGENT_LAB_EXPORT/.claude",
+    "/home/user/ARGON_AGENT_LAB_EXPORT/.agents",
+    "/home/user/ARGON_AGENT_LAB_EXPORT/skills"
+  ],
+  "distinct_skill_names_on_disk": 349,
+  "spec_skills": [
+    {
+      "spec_name": "brainstorming",
+      "status": "DISCOVERED",
+      "matched_as": "brainstorming",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/6ba53849-2ee0-4cf0-957e-31c122ea1dd1/skills/brainstorming",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "writing-plans",
+      "status": "DISCOVERED",
+      "matched_as": "writing-plans",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/6ba53849-2ee0-4cf0-957e-31c122ea1dd1/skills/writing-plans",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "executing-plans",
+      "status": "DISCOVERED",
+      "matched_as": "executing-plans",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/6ba53849-2ee0-4cf0-957e-31c122ea1dd1/skills/executing-plans",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "test-driven-development",
+      "status": "DISCOVERED",
+      "matched_as": "test-driven-development",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/6ba53849-2ee0-4cf0-957e-31c122ea1dd1/skills/test-driven-development",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "systematic-debugging",
+      "status": "DISCOVERED",
+      "matched_as": "systematic-debugging",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/6ba53849-2ee0-4cf0-957e-31c122ea1dd1/skills/systematic-debugging",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "verification-before-completion",
+      "status": "DISCOVERED",
+      "matched_as": "verification-before-completion",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/6ba53849-2ee0-4cf0-957e-31c122ea1dd1/skills/verification-before-completion",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "karpathy-guidelines",
+      "status": "DISCOVERED",
+      "matched_as": "karpathy-guidelines",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/zain-design-engineering/skills/karpathy-guidelines",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "impeccable",
+      "status": "NOT_FOUND",
+      "matched_as": null,
+      "example_path": null,
+      "copies_on_disk": 0
+    },
+    {
+      "spec_name": "taste-skill",
+      "status": "NOT_FOUND",
+      "matched_as": null,
+      "example_path": null,
+      "copies_on_disk": 0
+    },
+    {
+      "spec_name": "frontend-design",
+      "status": "DISCOVERED",
+      "matched_as": "frontend-design",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/2ca4e30e-2482-4c94-8644-6c26adf27391/skills/frontend-design",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "hallmark",
+      "status": "DISCOVERED",
+      "matched_as": "hallmark",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/zain-design-engineering/skills/hallmark",
+      "copies_on_disk": 1
+    },
+    {
+      "spec_name": "web-design-guidelines",
+      "status": "DISCOVERED",
+      "matched_as": "web-design-guidelines",
+      "example_path": "/home/user/ARGON_AGENT_LAB_EXPORT/.claude/skills/web-design-guidelines",
+      "copies_on_disk": 1
+    },
+    {
+      "spec_name": "composition-patterns",
+      "status": "DISCOVERED",
+      "matched_as": "vercel-composition-patterns",
+      "example_path": "/home/user/ARGON_AGENT_LAB_EXPORT/.claude/skills/vercel-composition-patterns",
+      "copies_on_disk": 1
+    },
+    {
+      "spec_name": "react-best-practices",
+      "status": "DISCOVERED",
+      "matched_as": "vercel-react-best-practices",
+      "example_path": "/home/user/ARGON_AGENT_LAB_EXPORT/.claude/skills/vercel-react-best-practices",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "react-view-transitions",
+      "status": "DISCOVERED",
+      "matched_as": "vercel-react-view-transitions",
+      "example_path": "/home/user/ARGON_AGENT_LAB_EXPORT/.claude/skills/vercel-react-view-transitions",
+      "copies_on_disk": 1
+    },
+    {
+      "spec_name": "motion-ai-kit (free)",
+      "status": "DISCOVERED",
+      "matched_as": "motion",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/2eba37c0-825c-4279-abca-7e1fe8efc381/skills/animation/motion",
+      "copies_on_disk": 3
+    },
+    {
+      "spec_name": "emil-design-eng",
+      "status": "DISCOVERED",
+      "matched_as": "emil-design-eng",
+      "example_path": "/home/user/ARGON_AGENT_LAB_EXPORT/.claude/skills/emil-design-eng",
+      "copies_on_disk": 1
+    },
+    {
+      "spec_name": "animate (emil)",
+      "status": "DISCOVERED",
+      "matched_as": "emil-animate",
+      "example_path": "/home/user/ARGON_AGENT_LAB_EXPORT/.claude/skills/emil-animate",
+      "copies_on_disk": 1
+    },
+    {
+      "spec_name": "review-animations (emil)",
+      "status": "DISCOVERED",
+      "matched_as": "review-animations",
+      "example_path": "/home/user/ARGON_AGENT_LAB_EXPORT/.claude/skills/review-animations",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "educational-motion-review",
+      "status": "DISCOVERED",
+      "matched_as": "educational-motion-review",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/antigravity-portable-duet/skills/educational-motion-review",
+      "copies_on_disk": 1
+    },
+    {
+      "spec_name": "shadcn",
+      "status": "NOT_FOUND",
+      "matched_as": null,
+      "example_path": null,
+      "copies_on_disk": 0
+    },
+    {
+      "spec_name": "ascend-arabic-rtl",
+      "status": "DISCOVERED",
+      "matched_as": "ascend-arabic-rtl",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/ascend-design-foundations/skills/ascend-arabic-rtl",
+      "copies_on_disk": 1
+    },
+    {
+      "spec_name": "arabic-ux-microcopy",
+      "status": "DISCOVERED",
+      "matched_as": "arabic-ux-microcopy",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/antigravity-portable-duet/skills/arabic-ux-microcopy",
+      "copies_on_disk": 1
+    },
+    {
+      "spec_name": "figma-use",
+      "status": "DISCOVERED",
+      "matched_as": "figma-use",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/figma/skills/figma-use",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "figma-generate-design",
+      "status": "DISCOVERED",
+      "matched_as": "figma-generate-design",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/figma/skills/figma-generate-design",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "figma-generate-library",
+      "status": "DISCOVERED",
+      "matched_as": "figma-generate-library",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/figma/skills/figma-generate-library",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "figma-design-to-code",
+      "status": "DISCOVERED",
+      "matched_as": "figma-design-to-code",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/figma/skills/figma-design-to-code",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "figma-implement-motion",
+      "status": "DISCOVERED",
+      "matched_as": "figma-implement-motion",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/figma/skills/figma-implement-motion",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "figma-code-connect",
+      "status": "DISCOVERED",
+      "matched_as": "figma-code-connect",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/figma/skills/figma-code-connect",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "figma-3d-transforms",
+      "status": "DISCOVERED",
+      "matched_as": "figma-3d-transforms",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/figma/skills/figma-3d-transforms",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "figma-shaders",
+      "status": "DISCOVERED",
+      "matched_as": "figma-shaders",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/figma/skills/figma-shaders",
+      "copies_on_disk": 2
+    },
+    {
+      "spec_name": "threejs-skills",
+      "status": "NOT_FOUND",
+      "matched_as": null,
+      "example_path": null,
+      "copies_on_disk": 0
+    },
+    {
+      "spec_name": "ascend-master-orchestrator",
+      "status": "NOT_FOUND",
+      "matched_as": null,
+      "example_path": null,
+      "copies_on_disk": 0
+    },
+    {
+      "spec_name": "ascend-project-guard",
+      "status": "NOT_FOUND",
+      "matched_as": null,
+      "example_path": null,
+      "copies_on_disk": 0
+    },
+    {
+      "spec_name": "ascend-architecture",
+      "status": "NOT_FOUND",
+      "matched_as": null,
+      "example_path": null,
+      "copies_on_disk": 0
+    },
+    {
+      "spec_name": "ascend-zero-cost-guard",
+      "status": "NOT_FOUND",
+      "matched_as": null,
+      "example_path": null,
+      "copies_on_disk": 0
+    },
+    {
+      "spec_name": "ascend-quality-gates",
+      "status": "NOT_FOUND",
+      "matched_as": null,
+      "example_path": null,
+      "copies_on_disk": 0
+    },
+    {
+      "spec_name": "ascend-security-baseline",
+      "status": "NOT_FOUND",
+      "matched_as": null,
+      "example_path": null,
+      "copies_on_disk": 0
+    },
+    {
+      "spec_name": "ascend-pwa",
+      "status": "NOT_FOUND",
+      "matched_as": null,
+      "example_path": null,
+      "copies_on_disk": 0
+    },
+    {
+      "spec_name": "ascend-design-system-patterns",
+      "status": "DISCOVERED",
+      "matched_as": "ascend-design-system-patterns",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/ascend-design-foundations/skills/ascend-design-system-patterns",
+      "copies_on_disk": 1
+    },
+    {
+      "spec_name": "ascend-responsive-design",
+      "status": "DISCOVERED",
+      "matched_as": "ascend-responsive-design",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/ascend-design-foundations/skills/ascend-responsive-design",
+      "copies_on_disk": 1
+    },
+    {
+      "spec_name": "ui-ux-pro-max (quarantined until scanned)",
+      "status": "DISCOVERED",
+      "matched_as": "ui-ux-pro-max",
+      "example_path": "/root/.claude/plugins/synced/8963af37-f928-4c26-84e7-732bab4c2a79_cc9f3440-cc15-434c-b679-9d019a262c45/ui-ux-pro-max/skills/ui-ux-pro-max",
+      "copies_on_disk": 1
+    }
+  ],
+  "summary": {
+    "discovered": 31,
+    "not_found": 11
+  }
+}

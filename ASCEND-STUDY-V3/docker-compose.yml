@@ -1,0 +1,35 @@
+# PostgreSQL 17 for local development of ASCEND STUDY V3.
+# Its own compose project, port, volume and network: nothing is shared with the
+# Phase 1 folder (../ascend) or any other project.
+#
+#   docker compose up -d            (reads ASCEND_PG_SUPERUSER_PASSWORD from .env)
+#   docker compose down             (keeps the data volume)
+name: ascend-v3
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ascend_admin
+      POSTGRES_PASSWORD: ${ASCEND_PG_SUPERUSER_PASSWORD:?set ASCEND_PG_SUPERUSER_PASSWORD in .env}
+      POSTGRES_DB: ascend
+    ports:
+      - "127.0.0.1:${ASCEND_PG_PORT:-55432}:5432"
+    volumes:
+      - ascend_v3_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ascend_admin -d ascend"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    labels:
+      ascend.project: "ascend-study-v3"
+      ascend.purpose: "development"
+
+volumes:
+  ascend_v3_pgdata:
+    name: ascend_v3_pgdata
+
+networks:
+  default:
+    name: ascend_v3_net

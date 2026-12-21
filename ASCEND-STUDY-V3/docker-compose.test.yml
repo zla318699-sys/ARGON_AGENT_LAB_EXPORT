@@ -1,0 +1,33 @@
+# Throwaway PostgreSQL 17 used only by the automated tests.
+# Separate compose project, port and network from development; data lives in
+# tmpfs, so stopping the container erases it. The test suite refuses to run
+# migrations unless the server carries the ascend.test_cluster marker.
+#
+#   docker compose -f docker-compose.test.yml up -d
+#   docker compose -f docker-compose.test.yml down
+name: ascend-v3-test
+
+services:
+  postgres-test:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ascend_test_admin
+      POSTGRES_PASSWORD: ${ASCEND_TEST_PG_PASSWORD:-ascend-test-only}
+      POSTGRES_DB: ascend_test_admin
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off", "-c", "max_connections=200"]
+    ports:
+      - "127.0.0.1:${ASCEND_TEST_PG_PORT:-55433}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ascend_test_admin -d ascend_test_admin"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    labels:
+      ascend.project: "ascend-study-v3"
+      ascend.purpose: "automated-tests"
+
+networks:
+  default:
+    name: ascend_v3_test_net

@@ -19,7 +19,7 @@ from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 from starlette.responses import Response
 
-from ascend_api.core.config import Settings
+from ascend_api.core.config import IPNetwork, Settings
 from ascend_api.core.db import Database
 from ascend_api.core.errors import AppError
 from ascend_api.core.permissions import PUBLIC, ROLE_PERMISSIONS, SESSION, Permission
@@ -53,19 +53,40 @@ def settings_of(request: Request) -> Settings:
     return settings
 
 
+def _address(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    try:
+        address = ipaddress.ip_address(value.strip())
+    except ValueError:
+        return None
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        return address.ipv4_mapped
+    return address
+
+
+def forwarded_client(peer: str, forwarded_for: list[str], trusted: tuple[IPNetwork, ...]) -> str:
+    """The client address, believing X-Forwarded-For only as far as trusted proxies vouch for it.
+
+    Every header line is read and joined in order. The walk starts at the peer and moves left while the
+    current hop is a trusted proxy; the first untrusted address is the client. A malformed entry stops the
+    walk at the last trusted hop (SEC-005).
+    """
+    current = _address(peer)
+    if current is None:
+        return peer
+    chain = [part for line in forwarded_for for part in line.split(",") if part.strip()]
+    for entry in reversed(chain):
+        if not any(current in network for network in trusted):
+            break
+        hop = _address(entry)
+        if hop is None:
+            break
+        current = hop
+    return str(current)
+
+
 def client_ip(request: Request) -> str:
-    """The peer address, or the address added by the n-th trusted proxy when proxies are configured."""
     peer = request.client.host if request.client else ""
-    hops = settings_of(request).trusted_proxy_hops
-    if hops > 0:
-        forwarded = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
-        if len(forwarded) >= hops:
-            candidate = forwarded[-hops]
-            try:
-                return str(ipaddress.ip_address(candidate))
-            except ValueError:
-                return peer
-    return peer
+    return forwarded_client(peer, request.headers.getlist("x-forwarded-for"), settings_of(request).trusted_networks)
 
 
 def user_agent(request: Request) -> str:

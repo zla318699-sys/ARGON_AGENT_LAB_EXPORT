@@ -10,18 +10,32 @@ from itertools import pairwise
 from typing import Annotated, Any, Literal
 from zoneinfo import available_timezones
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from ascend_api.core.permissions import Role
+
+_CONTROL_CHARACTERS = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def _no_control_characters(value: str) -> str:
+    """NUL and other control characters are refused at the edge: PostgreSQL cannot store NUL in text,
+    and the others have no place in a name or an address (SEC-008)."""
+    if _CONTROL_CHARACTERS.search(value):
+        raise ValueError("control characters are not allowed")
+    return value
+
+
+NoControlCharacters = AfterValidator(_no_control_characters)
 
 Email = Annotated[
     str,
     StringConstraints(strip_whitespace=True, to_lower=True, min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),
+    NoControlCharacters,
 ]
 Secret = Annotated[str, StringConstraints(min_length=1, max_length=1024)]
 NewPassword = Annotated[str, StringConstraints(min_length=12, max_length=1024)]
-DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
-TenantName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+DisplayName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120), NoControlCharacters]
+TenantName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120), NoControlCharacters]
 ClockTime = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
 MemberStatus = Literal["active", "disabled"]
 

@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from ascend_api.core.config import Settings
 from ascend_api.main import create_app
-from tests.conftest import Api, TestDatabase, make_settings
+from tests.conftest import PRODUCTION_HOST, Api, TestDatabase, make_settings, production_settings
 
 
 def test_unknown_route_uses_the_error_envelope(api: Api) -> None:
@@ -65,9 +65,10 @@ def test_health_and_meta_are_public(api: Api) -> None:
 
 
 def test_docs_are_disabled_in_production(database: TestDatabase) -> None:
-    app: Any = create_app(make_settings(database, env="production"))
-    client = TestClient(app, base_url="https://testserver")
+    app: Any = create_app(production_settings(database))
+    client = TestClient(app, base_url=f"https://{PRODUCTION_HOST}")
     assert client.get("/api/docs").status_code == 404
+    assert client.get("/api/v1/openapi.json").status_code == 404
 
 
 def test_meta_publishes_session_lifetimes_for_the_client(api: Api, settings: Settings) -> None:

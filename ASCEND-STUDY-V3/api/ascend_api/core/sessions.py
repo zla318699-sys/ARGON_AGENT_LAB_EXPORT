@@ -61,10 +61,11 @@ def inet(value: str | None) -> str | None:
 
 
 class SessionStore:
-    def __init__(self, db: Database, idle_seconds: int, absolute_seconds: int) -> None:
+    def __init__(self, db: Database, idle_seconds: int, absolute_seconds: int, fingerprint_key: bytes) -> None:
         self.db = db
         self.idle = idle_seconds
         self.absolute = absolute_seconds
+        self.fingerprint_key = fingerprint_key
 
     def _call(self, sql: str, params: dict[str, Any]) -> Any:
         with self.db.plain() as session, session.begin():
@@ -151,7 +152,7 @@ class SessionStore:
             {
                 "k": kind,
                 "u": user_id,
-                "e": email_fingerprint(email) if email else None,
+                "e": email_fingerprint(email, self.fingerprint_key) if email else None,
                 "ip": inet(ip),
                 "ua": user_agent[:300],
                 "d": json.dumps(detail or {}),

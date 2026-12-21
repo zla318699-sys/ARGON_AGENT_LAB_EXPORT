@@ -7,12 +7,18 @@ from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.routing import APIRoute
+from starlette.types import ASGIApp
 
 from ascend_api.core.config import Settings
 from ascend_api.core.db import Database
 from ascend_api.core.errors import install_handlers
 from ascend_api.core.logging import install_redaction
-from ascend_api.core.middleware import CsrfMiddleware, SecurityHeadersMiddleware
+from ascend_api.core.middleware import (
+    BodyLimitMiddleware,
+    CsrfMiddleware,
+    SecurityHeadersMiddleware,
+    TrustedHostMiddleware,
+)
 from ascend_api.core.rate_limit import RateLimiter
 from ascend_api.core.security import Passwords
 from ascend_api.core.sessions import SessionStore
@@ -27,6 +33,24 @@ def operation_id(route: APIRoute) -> str:
     return route.name
 
 
+class AscendAPI(FastAPI):
+    """FastAPI whose security middleware wraps the whole stack, Starlette's error middleware included.
+
+    Middleware added with add_middleware runs inside ServerErrorMiddleware, so a 500 would leave without the
+    security headers (SEC-012). Wrapping here keeps every response, 500s and early rejections included,
+    behind the same headers, host check, body limit and CSRF check.
+    """
+
+    def build_middleware_stack(self) -> ASGIApp:
+        settings: Settings = self.state.settings
+        app: ASGIApp = super().build_middleware_stack()
+        app = CsrfMiddleware(app, settings)
+        app = BodyLimitMiddleware(app, settings.max_body_bytes)
+        if settings.normalized_hosts:
+            app = TrustedHostMiddleware(app, settings.normalized_hosts)
+        return SecurityHeadersMiddleware(app, hsts=settings.send_hsts)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
     install_redaction()
@@ -38,7 +62,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         db.dispose()
 
-    app = FastAPI(
+    app = AscendAPI(
         title="ASCEND STUDY API",
         version=API_VERSION,
         docs_url="/api/docs" if show_docs else None,
@@ -46,17 +70,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/api/v1/openapi.json" if show_docs else None,
         lifespan=lifespan,
         generate_unique_id_function=operation_id,
+        # A missing or extra slash is a 404, not a redirect that could carry a request somewhere else (SEC-020).
+        redirect_slashes=False,
     )
     app.state.settings = settings
     app.state.db = db
     app.state.passwords = Passwords(settings.argon2_profile)
-    app.state.sessions = SessionStore(db, settings.idle_seconds, settings.absolute_seconds)
+    app.state.sessions = SessionStore(db, settings.idle_seconds, settings.absolute_seconds, settings.fingerprint_secret)
     app.state.limiter = RateLimiter(db, settings.rate_limit_namespace)
 
     install_handlers(app)
-    # Added last = outermost: CSRF rejections carry the security headers too.
-    app.add_middleware(CsrfMiddleware, settings=settings)
-    app.add_middleware(SecurityHeadersMiddleware)
 
     @app.get("/api/health", dependencies=[Depends(public)], include_in_schema=False)
     def health() -> dict[str, str]:

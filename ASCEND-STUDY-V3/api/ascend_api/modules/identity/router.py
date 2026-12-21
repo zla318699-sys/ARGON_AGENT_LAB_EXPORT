@@ -132,7 +132,8 @@ def login(body: LoginIn, request: Request, response: Response) -> SessionOut:
     ip, agent = client_ip(request), user_agent(request)
     limiter = _limiter(request)
     limiter.check(f"login:ip:{ip}", settings.login_ip_limit, settings.login_window_seconds)
-    limiter.check(f"login:email:{email_fingerprint(body.email).hex()}", settings.login_email_limit, settings.login_window_seconds)
+    fingerprint = email_fingerprint(body.email, settings.fingerprint_secret).hex()
+    limiter.check(f"login:email:{fingerprint}", settings.login_email_limit, settings.login_window_seconds)
 
     credentials = store.lookup_credentials(body.email)
     verified = passwords.verify(credentials.password_hash if credentials else None, body.password)

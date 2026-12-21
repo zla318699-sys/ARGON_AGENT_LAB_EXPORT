@@ -15,6 +15,7 @@ import os
 import sys
 from collections.abc import Sequence
 
+from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import IntegrityError
@@ -34,6 +35,16 @@ def _say(message: str) -> None:
 def _fail(message: str, code: int = 1) -> int:
     print(message, file=sys.stderr)
     return code
+
+
+def _settings() -> Settings | None:
+    """The same settings the server would load; a configuration problem is explained, not raised."""
+    try:
+        return Settings()
+    except ValidationError as error:
+        for problem in error.errors():
+            _fail(str(problem.get("msg", "invalid configuration")).removeprefix("Value error, "))
+        return None
 
 
 def _migration_engine() -> Engine | None:
@@ -61,13 +72,17 @@ def _secret(env_name: str, label: str) -> str | None:
 
 
 def create_owner(args: argparse.Namespace) -> int:
+    settings = _settings()
+    if settings is None:
+        return 2
     engine = _migration_engine()
     if engine is None:
         return _fail("اضبط ASCEND_MIGRATION_DATABASE_URL أولًا.", 2)
     password = _prompt_new_password("كلمة مرور المالك")
     if password is None:
+        engine.dispose()
         return 1
-    passwords = Passwords(Settings().argon2_profile)
+    passwords = Passwords(settings.argon2_profile)
     try:
         tenant_id = admin.create_tenant(engine, name=args.tenant_name, slug=args.tenant_slug)
         user_id = admin.create_user(engine, email=args.email, display_name=args.name, password_hash=passwords.hash(password))
@@ -81,6 +96,14 @@ def create_owner(args: argparse.Namespace) -> int:
 
 
 def seed_demo(_: argparse.Namespace) -> int:
+    # Demo accounts share one password at predictable addresses: never in production. An unset
+    # ASCEND_ENV means production, so development and test must say so.
+    env = os.environ.get("ASCEND_ENV", "production")
+    if env not in {"development", "test"}:
+        return _fail(f"seed-demo لا يعمل في بيئة {env}. اضبط ASCEND_ENV=development أو test (production مرفوضة).", 2)
+    settings = _settings()
+    if settings is None:
+        return 2
     demo_password = os.environ.get("ASCEND_DEMO_PASSWORD", "")
     if len(demo_password) < MIN_PASSWORD:
         return _fail(f"اضبط ASCEND_DEMO_PASSWORD ({MIN_PASSWORD} حرفًا على الأقل) لحسابات العرض التجريبية.", 2)
@@ -88,7 +111,7 @@ def seed_demo(_: argparse.Namespace) -> int:
     if engine is None:
         return _fail("اضبط ASCEND_MIGRATION_DATABASE_URL أولًا.", 2)
     try:
-        created, emails = seed.seed_identity(engine, Passwords(Settings().argon2_profile), demo_password)
+        created, emails = seed.seed_identity(engine, Passwords(settings.argon2_profile), demo_password)
     finally:
         engine.dispose()
     _say("بيانات تجريبية جاهزة." if created else "البيانات التجريبية موجودة من قبل.")

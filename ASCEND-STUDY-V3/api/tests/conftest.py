@@ -90,6 +90,22 @@ def make_settings(database: TestDatabase, **overrides: Any) -> Settings:
     return Settings(**values)
 
 
+PRODUCTION_HOST = "study.example.org"
+
+
+def production_settings(database: TestDatabase, **overrides: Any) -> Settings:
+    """A complete production configuration (production refuses anything less)."""
+    values: dict[str, Any] = {
+        "env": "production",
+        "allowed_origins": [f"https://{PRODUCTION_HOST}"],
+        "allowed_hosts": [PRODUCTION_HOST],
+        "argon2_profile": "production",
+        "fingerprint_key": "f" * 64,
+    }
+    values.update(overrides)
+    return make_settings(database, **values)
+
+
 @pytest.fixture(scope="session")
 def settings(database: TestDatabase) -> Settings:
     return make_settings(database)

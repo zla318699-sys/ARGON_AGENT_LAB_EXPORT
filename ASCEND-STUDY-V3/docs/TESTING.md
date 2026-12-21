@@ -31,17 +31,20 @@ Tests use a throwaway PostgreSQL 17 cluster that is separate from development (d
 From the project root:
 
 ```bash
+export ASCEND_TEST_PG_PASSWORD="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
 docker compose -f docker-compose.test.yml up -d --wait
-export ASCEND_TEST_ADMIN_URL=postgresql://ascend_test_admin:ascend-test-only@127.0.0.1:55433/ascend_test_admin
+export ASCEND_TEST_ADMIN_URL="postgresql://ascend_test_admin:${ASCEND_TEST_PG_PASSWORD}@127.0.0.1:55433/ascend_test_admin"
 ```
 
-The password is the test-only default in `docker-compose.test.yml`; set `ASCEND_TEST_PG_PASSWORD` before starting the cluster to use another one. Stop the cluster with `docker compose -f docker-compose.test.yml down`.
+The compose file has no default password (SEC-021): it refuses to start until `ASCEND_TEST_PG_PASSWORD` is set. Use a throwaway value, never a real password. Stop the cluster with `docker compose -f docker-compose.test.yml down`.
 
 Safety rules the suites enforce (spec 28):
 
 - **Opt-in only.** Without `ASCEND_TEST_ADMIN_URL` the backend and browser suites stop at once. There is no fallback database.
 - **Never development.** A URL on the development port (55432) is refused.
-- **A fresh database per run**, with a random name and random role passwords, dropped at the end even after a failure. Migrations refuse a database without the test marker. That marker is written by the test bootstrap itself, so it does not prove the cluster is a test cluster, and the bootstrap re-keys the `ascend_*` roles before any check (SEC-014, open). Point `ASCEND_TEST_ADMIN_URL` only at the cluster from `docker-compose.test.yml`.
+- **Only the test cluster.** The test cluster starts with `-c ascend.test_cluster=on`. Before it creates or re-keys any role, the bootstrap checks that the server carries this marker. Only the server's start command can set it, so a URL that points at a development or staging cluster on any port changes nothing (SEC-014). Tests check that the refusal happens before any role is touched (`api/tests/test_dbadmin.py`).
+- **No inherited privileges.** The bootstrap refuses to re-key `ascend_app` or `ascend_migrator` while either belongs to another role, for example `pg_read_all_data`, which would bypass the migrations' grants. A test checks that the runtime roles belong to no role after migration.
+- **A fresh database per run**, with a random name and random role passwords, dropped at the end even after a failure. Migrations and downgrades also require the database comment that the bootstrap writes, on top of the server marker.
 - **Run the backend suite and the browser suite one after the other, never together.** Both re-key the cluster-wide `ascend_*` roles of the test cluster, and the browser suite needs ports 8765 and 4173.
 - The old project (`../ascend`, the ARGON app) is never changed, and its containers and database are never started, stopped or contacted. Its own `npm run lint` and `npm test` are run read-only at checkpoints, to show nothing here broke it.
 - Row-level security is only ever tested on PostgreSQL. SQLite is not used as evidence for it.

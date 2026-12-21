@@ -37,7 +37,10 @@ def normalize_url(url: str) -> str:
 
 class Database:
     def __init__(self, url: str, pool_size: int = 10) -> None:
-        self.engine: Engine = create_engine(normalize_url(url), pool_size=pool_size, max_overflow=10, pool_pre_ping=True)
+        # hide_parameters: a failing statement's bound values (emails, names, hashes) never reach messages or logs.
+        self.engine: Engine = create_engine(
+            normalize_url(url), pool_size=pool_size, max_overflow=10, pool_pre_ping=True, hide_parameters=True
+        )
         self._factory = sessionmaker(self.engine, expire_on_commit=False)
 
     def plain(self) -> Session:

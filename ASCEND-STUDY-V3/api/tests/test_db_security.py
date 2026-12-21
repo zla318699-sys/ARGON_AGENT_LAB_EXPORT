@@ -9,6 +9,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError, ProgrammingError
 
 from ascend_api import dbadmin
+from ascend_api.core.db import Database
 from tests.conftest import TestDatabase, World, as_app
 
 
@@ -265,3 +266,14 @@ def test_random_uuid_tenant_sees_nothing(database: TestDatabase, world: World) -
         assert conn.execute(text("SELECT count(*) FROM public.tenant_memberships")).scalar() == 0
     finally:
         conn.close()
+
+
+def test_database_errors_never_carry_bound_parameters(database: TestDatabase) -> None:
+    db = Database(database.app_url, pool_size=1)
+    try:
+        # Division by zero: the server's own message carries no value, so only SQLAlchemy could leak it.
+        with pytest.raises(DBAPIError) as caught, db.engine.connect() as conn:
+            conn.execute(text("SELECT length(CAST(:v AS text)) / 0"), {"v": "secret-parameter-value"})
+        assert "secret-parameter-value" not in str(caught.value)
+    finally:
+        db.dispose()

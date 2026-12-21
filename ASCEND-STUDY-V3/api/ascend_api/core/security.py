@@ -56,6 +56,10 @@ def tokens_equal(a: str, b: str) -> bool:
     return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
 
 
-def email_fingerprint(email: str) -> bytes:
-    """Stable, non-reversible key for rate limiting and auth events without storing raw emails."""
-    return hashlib.sha256(email.strip().lower().encode("utf-8")).digest()
+def email_fingerprint(email: str, key: bytes) -> bytes:
+    """Keyed HMAC-SHA256 of the normalised email, for rate-limit keys and the auth log.
+
+    Keyed so a leaked auth log or rate-limit table cannot be reversed by hashing a list of known
+    addresses (SEC-011); the key is ASCEND_FINGERPRINT_KEY.
+    """
+    return hmac.new(key, email.strip().lower().encode("utf-8"), hashlib.sha256).digest()

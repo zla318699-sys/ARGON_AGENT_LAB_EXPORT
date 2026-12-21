@@ -1,8 +1,12 @@
 # Throwaway PostgreSQL 17 used only by the automated tests.
 # Separate compose project, port and network from development; data lives in
-# tmpfs, so stopping the container erases it. The test suite refuses to run
-# migrations unless the server carries the ascend.test_cluster marker.
+# tmpfs, so stopping the container erases it. The server starts with the
+# ascend.test_cluster marker, and the test bootstrap (api/ascend_api/dbadmin.py)
+# refuses to create or re-key any role on a server without it.
 #
+# The password has no default: choose a throwaway one and export it first.
+#
+#   export ASCEND_TEST_PG_PASSWORD=...   # test-only, never a real password
 #   docker compose -f docker-compose.test.yml up -d
 #   docker compose -f docker-compose.test.yml down
 name: ascend-v3-test
@@ -12,9 +16,9 @@ services:
     image: postgres:17
     environment:
       POSTGRES_USER: ascend_test_admin
-      POSTGRES_PASSWORD: ${ASCEND_TEST_PG_PASSWORD:-ascend-test-only}
+      POSTGRES_PASSWORD: ${ASCEND_TEST_PG_PASSWORD:?set ASCEND_TEST_PG_PASSWORD to a throwaway test password}
       POSTGRES_DB: ascend_test_admin
-    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off", "-c", "max_connections=200"]
+    command: ["postgres", "-c", "ascend.test_cluster=on", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off", "-c", "max_connections=200"]
     ports:
       - "127.0.0.1:${ASCEND_TEST_PG_PORT:-55433}:5432"
     tmpfs:

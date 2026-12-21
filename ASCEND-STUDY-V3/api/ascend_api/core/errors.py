@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger("ascend")
@@ -37,6 +38,9 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "last_owner": ("لا يمكن تغيير آخر مالك للمؤسسة.", "The organisation's last owner can't be changed."),
     "cannot_change_self": ("لا يمكنك تغيير دورك أو حالتك بنفسك.", "You can't change your own role or status."),
     "payload_too_large": ("الملف أكبر من الحد المسموح.", "The file is larger than allowed."),
+    "request_too_large": ("الطلب أكبر من الحد المسموح.", "This request is larger than allowed."),
+    "invalid_request": ("الطلب غير صالح.", "This request is invalid."),
+    "host_rejected": ("هذا العنوان غير مخدوم هنا.", "This address isn't served here."),
     "unsupported_media_type": ("نوع الملف غير مدعوم.", "This file type isn't supported."),
     "invalid_file": ("الملف تالف أو غير صالح.", "The file is damaged or invalid."),
     "answer_locked": ("لا يمكن تعديل الإجابة بعد التسليم أو انتهاء الوقت.", "Answers can't change after submission or time-out."),
@@ -47,12 +51,33 @@ MESSAGES: dict[str, tuple[str, str]] = {
 }
 
 _STATUS_CODES = {
+    400: "invalid_request",
     401: "not_authenticated",
     403: "forbidden",
     404: "not_found",
     405: "method_not_allowed",
-    413: "payload_too_large",
+    413: "request_too_large",
 }
+
+# Validation details name fields, never values. A key the client invented (extra_forbidden) is not echoed
+# either: it would put attacker-chosen text into the response. The list is capped.
+MAX_FIELD_ERRORS = 20
+MAX_FIELD_LENGTH = 100
+
+
+def field_errors(errors: Any) -> list[dict[str, str]]:
+    fields: list[dict[str, str]] = []
+    for err in errors:
+        issue = str(err.get("type", "invalid"))
+        loc = tuple(err.get("loc", ()))
+        if issue == "extra_forbidden":
+            loc = loc[:-1]
+        entry = {"field": ".".join(str(p) for p in loc)[:MAX_FIELD_LENGTH], "issue": issue[:MAX_FIELD_LENGTH]}
+        if entry not in fields:
+            fields.append(entry)
+        if len(fields) == MAX_FIELD_ERRORS:
+            break
+    return fields
 
 
 class AppError(Exception):
@@ -110,10 +135,13 @@ def install_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:
-        fields = [
-            {"field": ".".join(str(p) for p in err.get("loc", ())), "issue": err.get("type", "invalid")} for err in exc.errors()
-        ]
-        return error_response(request, "validation_error", 422, {"fields": fields})
+        return error_response(request, "validation_error", 422, {"fields": field_errors(exc.errors())})
+
+    @app.exception_handler(DataError)
+    async def _data_error(request: Request, exc: DataError) -> JSONResponse:
+        # A value the database cannot store (bad encoding, out of range): the client's input, not a crash.
+        log.warning("database refused a value on %s %s", request.method, request.url.path)
+        return error_response(request, "validation_error", 422, {"fields": []})
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:

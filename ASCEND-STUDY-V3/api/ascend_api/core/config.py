@@ -1,49 +1,107 @@
-"""Runtime settings, read from ASCEND_* environment variables."""
+"""Runtime settings, read from ASCEND_* environment variables.
+
+The default environment is production: an instance started without ASCEND_ENV gets the strict checks below,
+not the development conveniences. Development and test must say so (ASCEND_ENV=development or test).
+"""
 
 from __future__ import annotations
 
-from typing import Literal, Self
+import ipaddress
+import secrets
+from functools import cached_property
+from typing import Final, Literal, Self
+from urllib.parse import urlsplit
 
-from pydantic import model_validator
+from pydantic import PrivateAttr, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
+
+MIN_FINGERPRINT_KEY: Final = 32
+DEVELOPMENT_ORIGINS: Final = [
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:4173",
+    "http://localhost:5173",
+    "http://localhost:4173",
+]
+
+
+def is_loopback_host(host: str) -> bool:
+    host = host.lower().rstrip(".")
+    if host == "localhost" or host.endswith(".localhost"):
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="ASCEND_", extra="ignore")
+    # hide_input_in_errors: a configuration error must never print the database URL or the keys it was given.
+    model_config = SettingsConfigDict(env_prefix="ASCEND_", extra="ignore", hide_input_in_errors=True)
 
-    env: Literal["development", "test", "production"] = "development"
+    env: Literal["development", "test", "production"] = "production"
     database_url: str = "postgresql+psycopg://ascend_app@127.0.0.1:55432/ascend"
     migration_database_url: str | None = None
-    allowed_origins: list[str] = [
-        "http://127.0.0.1:5173",
-        "http://127.0.0.1:4173",
-        "http://localhost:5173",
-        "http://localhost:4173",
-    ]
+    allowed_origins: list[str] = DEVELOPMENT_ORIGINS
+    # Host headers the API answers to. Required in production; empty elsewhere means any host.
+    allowed_hosts: list[str] = []
     cookie_secure: bool = True
     session_idle_days: int = 7
     session_absolute_days: int = 30
     upload_dir: str = "./var/uploads"
     max_upload_mb: int = 20
+    # Every request body is capped here, before any handler or authentication runs (SEC-001).
+    max_body_bytes: int = 64 * 1024
     argon2_profile: Literal["production", "test"] = "production"
+    # HMAC key for email fingerprints in rate-limit keys and the auth log. Required in production.
+    fingerprint_key: SecretStr | None = None
     login_ip_limit: int = 30
     login_email_limit: int = 10
     login_window_seconds: int = 900
     sensitive_limit: int = 30
     sensitive_window_seconds: int = 600
     rate_limit_namespace: str = ""
-    trusted_proxy_hops: int = 0
+    # Networks of reverse proxies whose X-Forwarded-For entries are believed (for example 10.0.0.0/8).
+    trusted_proxies: list[str] = []
     pool_size: int = 10
+
+    _random_fingerprint_key: bytes = PrivateAttr(default_factory=lambda: secrets.token_bytes(32))
 
     @model_validator(mode="after")
     def _guard(self) -> Self:
-        if self.env == "production" and not self.cookie_secure:
-            raise ValueError("ASCEND_COOKIE_SECURE must stay true in production")
         if not (1 <= self.session_idle_days <= self.session_absolute_days):
             raise ValueError("session idle lifetime must be between 1 day and the absolute lifetime")
         if self.max_upload_mb < 1 or self.max_upload_mb > 200:
             raise ValueError("ASCEND_MAX_UPLOAD_MB must be between 1 and 200")
+        if not (1024 <= self.max_body_bytes <= 1024 * 1024):
+            raise ValueError("ASCEND_MAX_BODY_BYTES must be between 1 KiB and 1 MiB")
+        if self.fingerprint_key is not None and len(self.fingerprint_key.get_secret_value()) < MIN_FINGERPRINT_KEY:
+            raise ValueError(f"ASCEND_FINGERPRINT_KEY must be at least {MIN_FINGERPRINT_KEY} characters")
+        for network in self.trusted_proxies:
+            try:
+                ipaddress.ip_network(network, strict=False)
+            except ValueError:
+                raise ValueError("ASCEND_TRUSTED_PROXIES must list IP networks such as 10.0.0.0/8") from None
+        if self.env == "production":
+            self._guard_production()
         return self
+
+    def _guard_production(self) -> None:
+        if not self.cookie_secure:
+            raise ValueError("ASCEND_COOKIE_SECURE must stay true in production")
+        if self.argon2_profile != "production":
+            raise ValueError("ASCEND_ARGON2_PROFILE must be production in production")
+        if "allowed_origins" not in self.model_fields_set or not self.allowed_origins:
+            raise ValueError("ASCEND_ALLOWED_ORIGINS must be set explicitly in production")
+        for origin in self.allowed_origins:
+            parts = urlsplit(origin)
+            if parts.scheme != "https" or not parts.hostname or is_loopback_host(parts.hostname):
+                raise ValueError("ASCEND_ALLOWED_ORIGINS must be https and not loopback in production")
+        if not self.allowed_hosts:
+            raise ValueError("ASCEND_ALLOWED_HOSTS must be set in production")
+        if self.fingerprint_key is None:
+            raise ValueError("ASCEND_FINGERPRINT_KEY must be set in production")
 
     @property
     def session_cookie_name(self) -> str:
@@ -65,3 +123,22 @@ class Settings(BaseSettings):
     @property
     def normalized_origins(self) -> frozenset[str]:
         return frozenset(o.rstrip("/").lower() for o in self.allowed_origins)
+
+    @property
+    def normalized_hosts(self) -> frozenset[str]:
+        return frozenset(h.strip().lower().rstrip(".") for h in self.allowed_hosts if h.strip())
+
+    @property
+    def fingerprint_secret(self) -> bytes:
+        """The configured key, or one random key per settings object (so per process) when none is set."""
+        if self.fingerprint_key is not None:
+            return self.fingerprint_key.get_secret_value().encode("utf-8")
+        return self._random_fingerprint_key
+
+    @cached_property
+    def trusted_networks(self) -> tuple[IPNetwork, ...]:
+        return tuple(ipaddress.ip_network(n, strict=False) for n in self.trusted_proxies)
+
+    @property
+    def send_hsts(self) -> bool:
+        return self.env == "production"

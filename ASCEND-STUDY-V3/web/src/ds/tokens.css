@@ -1,0 +1,92 @@
+/*
+ * Aurora Glass semantic tokens (spec 9.4). Components read these through Tailwind utilities
+ * (bg-canvas, text-ink, ...) or var(--token); no component hard-codes a colour.
+ * Contrast of every text/background pair is measured in src/ds/contrast.test.ts.
+ */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --canvas: #0b1026; /* Midnight */
+  --ink: #f5f7ff; /* Cloud */
+  --ink-muted: #b8c3d9;
+  --glass: rgb(255 255 255 / 0.06);
+  --glass-strong: rgb(255 255 255 / 0.1);
+  --glass-border: rgb(216 226 240 / 0.16);
+  --glass-highlight: rgb(255 255 255 / 0.14);
+  --glass-solid: #23283c; /* glass-strong composited over Midnight: the opaque fallback (spec 9.5) */
+  --control-border: rgb(216 226 240 / 0.42); /* D-023: input boundaries need 3:1 (WCAG 1.4.11) */
+  --accent: #38d9ce; /* Aurora */
+  --accent-ink: #0b1026;
+  --accent-soft: rgb(56 217 206 / 0.14);
+  --secondary: #a78bfa; /* Lavender */
+  --focus: #38d9ce;
+  --danger: #fda4af;
+  --danger-soft: rgb(253 164 175 / 0.12);
+  --success: #6ee7b7;
+  --success-soft: rgb(110 231 183 / 0.12);
+  --warning: #fcd34d;
+  --warning-soft: rgb(252 211 77 / 0.12);
+  --info: #bbdfff; /* Ice Blue */
+  --info-soft: rgb(187 223 255 / 0.12);
+  --glow-1: rgb(99 102 241 / 0.35); /* Indigo */
+  --glow-2: rgb(56 217 206 / 0.22); /* Aurora */
+  --glow-3: rgb(167 139 250 / 0.22); /* Lavender */
+  --shadow-glass: 0 32px 80px -36px rgb(1 3 15 / 0.75);
+  --scrim: rgb(5 8 22 / 0.72);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --canvas: #f5f7ff; /* Cloud */
+  --ink: #0b1026; /* Midnight */
+  --ink-muted: #475069;
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-strong: rgb(255 255 255 / 0.82);
+  --glass-border: rgb(11 16 38 / 0.1);
+  --glass-highlight: rgb(255 255 255 / 0.9);
+  --glass-solid: #ffffff;
+  --control-border: rgb(11 16 38 / 0.5);
+  --accent: #4f46e5; /* Indigo Strong */
+  --accent-ink: #ffffff;
+  --accent-soft: rgb(99 102 241 / 0.12);
+  --secondary: #0f766e; /* Aurora Deep */
+  --focus: #4f46e5;
+  --danger: #b42318;
+  --danger-soft: rgb(180 35 24 / 0.08);
+  --success: #067647;
+  --success-soft: rgb(6 118 71 / 0.08);
+  --warning: #b54708;
+  --warning-soft: rgb(181 71 8 / 0.08);
+  --info: #175cd3;
+  --info-soft: rgb(23 92 211 / 0.08);
+  --glow-1: rgb(187 223 255 / 0.9); /* Ice Blue */
+  --glow-2: rgb(56 217 206 / 0.18);
+  --glow-3: rgb(167 139 250 / 0.2);
+  --shadow-glass: 0 28px 64px -36px rgb(11 16 38 / 0.28);
+  --scrim: rgb(11 16 38 / 0.4);
+}
+
+:root {
+  /* Motion (spec 10) */
+  --duration-micro: 110ms;
+  --duration-component: 180ms;
+  --duration-screen: 240ms;
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Glass material (spec 9.5) */
+  --blur-glass: blur(22px) saturate(140%);
+}
+
+/* Reduced motion: from the OS or the user's own setting (data-motion is set from settings). */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion='full']) {
+    --duration-micro: 0ms;
+    --duration-component: 90ms;
+    --duration-screen: 90ms;
+  }
+}
+:root[data-motion='reduce'] {
+  --duration-micro: 0ms;
+  --duration-component: 90ms;
+  --duration-screen: 90ms;
+}

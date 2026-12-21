@@ -75,6 +75,16 @@ def add_membership(engine: Engine, *, tenant_id: uuid.UUID, user_id: uuid.UUID, 
     return membership_id
 
 
+def find_membership(engine: Engine, *, tenant_id: uuid.UUID, user_id: uuid.UUID) -> uuid.UUID | None:
+    with engine.begin() as conn:
+        _context(conn, tenant_id)
+        found = conn.execute(
+            text("SELECT id FROM public.tenant_memberships WHERE tenant_id = :t AND user_id = :u"),
+            {"t": tenant_id, "u": user_id},
+        ).scalar()
+    return found if isinstance(found, uuid.UUID) else None
+
+
 def set_membership_status(engine: Engine, *, tenant_id: uuid.UUID, user_id: uuid.UUID, status: str) -> None:
     """Changing a membership bumps its version, which ends the member's sessions in that tenant."""
     with engine.begin() as conn:

@@ -170,8 +170,15 @@ def login(body: LoginIn, request: Request, response: Response) -> SessionOut:
 
 
 @router.get("/meta", response_model=MetaOut, dependencies=[Depends(public)])
-def meta() -> MetaOut:
-    return MetaOut(api_version=API_VERSION, server_time=datetime.now(UTC), demo_content_notice=DEMO_NOTICE)
+def meta(request: Request) -> MetaOut:
+    settings = settings_of(request)
+    return MetaOut(
+        api_version=API_VERSION,
+        server_time=datetime.now(UTC),
+        demo_content_notice=DEMO_NOTICE,
+        session_idle_days=settings.session_idle_days,
+        session_absolute_days=settings.session_absolute_days,
+    )
 
 
 # --- signed in, tenant not required --------------------------------------------------

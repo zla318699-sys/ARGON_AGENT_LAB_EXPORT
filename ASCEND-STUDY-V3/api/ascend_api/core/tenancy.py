@@ -113,7 +113,10 @@ def get_context(request: Request) -> RequestContext:
     store: SessionStore = request.app.state.sessions
     resolved = store.resolve(token)
     if resolved is None or resolved.status != "ok" or resolved.session_id is None or resolved.user_id is None:
-        code = "session_expired" if resolved is not None and resolved.status == "expired" else "not_authenticated"
+        # A session that existed and has ended (timed out, or revoked by a password, role or status change)
+        # says so, so the device can explain why it was signed out. An unknown token stays not_authenticated.
+        ended = resolved is not None and resolved.status in {"expired", "revoked"}
+        code = "session_expired" if ended else "not_authenticated"
         raise AppError(code, 401, headers={"Set-Cookie": clear_session_cookie_header(settings)})
     return RequestContext(
         session_id=resolved.session_id,

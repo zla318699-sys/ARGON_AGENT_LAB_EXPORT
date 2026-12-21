@@ -85,6 +85,8 @@ class MetaOut(BaseModel):
     api_version: str
     server_time: datetime
     demo_content_notice: str
+    session_idle_days: int
+    session_absolute_days: int
 
 
 # --- tenant, members, audit --------------------------------------------------------------

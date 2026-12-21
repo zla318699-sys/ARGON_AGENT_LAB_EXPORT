@@ -1,4 +1,5 @@
 """Tests for the governance verifier: it must reject bad evidence, not just pass good evidence."""
+# ruff: noqa: S101  (pytest asserts)
 
 from __future__ import annotations
 
@@ -7,7 +8,6 @@ import shutil
 from pathlib import Path
 
 import pytest
-
 import verify_toolchain_governance as gov
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -66,5 +66,5 @@ def test_blocked_tools_stay_in_denominator(tree: Path) -> None:
     write_log(tree, GOOD)
     _, stats = gov.check(tree)
     total = int(str(stats["coverage"]).split("/")[1])
-    assert total >= len(stats["mandatory_mcp_blocked"])  # type: ignore[arg-type]
-    assert "Motion Docs MCP" in stats["mandatory_mcp_blocked"]  # type: ignore[operator]
+    assert total >= len(stats["mandatory_mcp_blocked"])
+    assert "Motion Docs MCP" in stats["mandatory_mcp_blocked"]

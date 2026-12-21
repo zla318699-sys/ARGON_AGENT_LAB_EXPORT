@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
+from fastapi.routing import APIRoute
 
 from ascend_api.core.config import Settings
 from ascend_api.core.db import Database
@@ -19,6 +20,11 @@ from ascend_api.core.tenancy import public
 from ascend_api.modules.identity.router import API_VERSION
 from ascend_api.modules.identity.router import auth as auth_router
 from ascend_api.modules.identity.router import router as identity_router
+
+
+def operation_id(route: APIRoute) -> str:
+    """Readable operation ids (the handler name) for the generated web client."""
+    return route.name
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -39,6 +45,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url="/api/v1/openapi.json" if show_docs else None,
         lifespan=lifespan,
+        generate_unique_id_function=operation_id,
     )
     app.state.settings = settings
     app.state.db = db

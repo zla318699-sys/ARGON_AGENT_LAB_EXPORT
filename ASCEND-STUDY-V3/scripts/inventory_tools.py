@@ -80,19 +80,27 @@ def scan(roots: list[Path]) -> dict[str, list[str]]:
 
 
 def main() -> None:
-    roots = [Path.home() / ".claude", Path("/home/claude/.claude"), ROOT.parent / ".claude", ROOT.parent / ".agents",
-             ROOT.parent / "skills", ROOT / ".claude"]
+    roots = [
+        Path.home() / ".claude",
+        Path("/home/claude/.claude"),
+        ROOT.parent / ".claude",
+        ROOT.parent / ".agents",
+        ROOT.parent / "skills",
+        ROOT / ".claude",
+    ]
     found = scan(roots)
     rows = []
     for spec_name, aliases in SPEC_SKILLS.items():
         hits = [(alias, found[alias]) for alias in aliases if alias in found]
-        rows.append({
-            "spec_name": spec_name,
-            "status": "DISCOVERED" if hits else "NOT_FOUND",
-            "matched_as": hits[0][0] if hits else None,
-            "example_path": hits[0][1][0] if hits else None,
-            "copies_on_disk": sum(len(paths) for _, paths in hits),
-        })
+        rows.append(
+            {
+                "spec_name": spec_name,
+                "status": "DISCOVERED" if hits else "NOT_FOUND",
+                "matched_as": hits[0][0] if hits else None,
+                "example_path": hits[0][1][0] if hits else None,
+                "copies_on_disk": sum(len(paths) for _, paths in hits),
+            }
+        )
     report = {
         "generated_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "scanned_roots": [str(r) for r in roots if r.exists()],

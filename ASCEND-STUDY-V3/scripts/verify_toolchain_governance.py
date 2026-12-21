@@ -17,6 +17,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from typing import TypedDict
 
 ROOT = Path(__file__).resolve().parent.parent
 GOV = ROOT / "docs" / "governance"
@@ -25,7 +26,15 @@ DONE = {"VERIFIED", "INVOKED", "APPLIED", "VALIDATED"}
 SECRET = re.compile(r"(password\s*=\s*\S+|token\s*=\s*\S+|Bearer\s+[A-Za-z0-9._-]{12,}|BEGIN [A-Z ]*PRIVATE KEY)", re.I)
 
 
-def check(root: Path = ROOT) -> tuple[list[str], dict[str, object]]:
+class Stats(TypedDict):
+    mandatory_mcp_total: int
+    mandatory_mcp_applied: int
+    mandatory_mcp_blocked: list[str]
+    coverage: str
+    tools_used: dict[str, list[str]]
+
+
+def check(root: Path = ROOT) -> tuple[list[str], Stats]:
     gov = root / "docs" / "governance"
     errors: list[str] = []
     registry = json.loads((gov / "TOOLCHAIN-REGISTRY.json").read_text(encoding="utf-8"))
@@ -64,7 +73,7 @@ def check(root: Path = ROOT) -> tuple[list[str], dict[str, object]]:
             errors.append(f"registry: unknown status {entry['status']} for {entry.get('name') or entry.get('spec_role')}")
     applied = [m for m in mandatory if m["status"] in DONE or m["name"] in used]
     blocked = [m for m in mandatory if m["status"] == "BLOCKED"]
-    stats = {
+    stats: Stats = {
         "mandatory_mcp_total": len(mandatory),
         "mandatory_mcp_applied": len(applied),
         "mandatory_mcp_blocked": [m["name"] for m in blocked],
@@ -74,7 +83,7 @@ def check(root: Path = ROOT) -> tuple[list[str], dict[str, object]]:
     return errors, stats
 
 
-def write_coverage(stats: dict[str, object]) -> None:
+def write_coverage(stats: Stats) -> None:
     lines = [
         "# Toolchain coverage",
         "",
@@ -82,12 +91,12 @@ def write_coverage(stats: dict[str, object]) -> None:
         "it only says the mandatory tools were really used. BLOCKED tools stay in the denominator.",
         "",
         f"- Mandatory MCP servers applied: **{stats['coverage']}**",
-        f"- Blocked: {', '.join(stats['mandatory_mcp_blocked']) or 'none'}",  # type: ignore[arg-type]
+        f"- Blocked: {', '.join(stats['mandatory_mcp_blocked']) or 'none'}",
         "",
         "| Tool | Tasks with evidence |",
         "| --- | --- |",
     ]
-    for tool, ids in stats["tools_used"].items():  # type: ignore[union-attr]
+    for tool, ids in stats["tools_used"].items():
         lines.append(f"| {tool} | {', '.join(ids)} |")
     (GOV / "TOOLCHAIN-COVERAGE.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

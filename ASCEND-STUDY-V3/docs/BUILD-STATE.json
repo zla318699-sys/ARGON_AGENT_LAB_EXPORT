@@ -4,8 +4,8 @@
   "workspace": "ASCEND-STUDY-V3/ in zla318699-sys/argon_agent_lab_export",
   "branch": "claude/nifty-hypatia-vvwnll",
   "persistence": "local commits, pushed to the feature branch only (approved by Zain on 2026-12-20); no PR, no main, no deployment",
-  "updated_at": "2026-12-21T10:47:12+00:00",
-  "current_task": "T02",
+  "updated_at": "2026-12-21T16:23:25+00:00",
+  "current_task": "T03",
   "last_commit": null,
   "resume_protocol": "Read this file and docs/DECISIONS.md, run git status and git log in ASCEND-STUDY-V3, then continue with next_step. Never rebuild finished tasks.",
   "tasks": [
@@ -58,13 +58,56 @@
           "text": "pip-audit -r requirements.txt: No known vulnerabilities found"
         }
       ],
-      "notes": "RLS FORCE on every tenant table, app role without BYPASSRLS, definer functions with pinned search_path, sessions hashed (SHA-256), CSRF double-submit + Origin, Postgres-shared rate limit, RBAC matrix test over every /api/v1 route x 4 roles, migrations round-trip + downgrade guard"
+      "notes": "RLS FORCE on every tenant table, app role without BYPASSRLS, definer functions with pinned search_path, sessions hashed (SHA-256), CSRF double-submit + Origin, Postgres-shared rate limit, migrations round-trip + downgrade guard. A later read-only review (T03) found 22 issues, among them a self-referential RBAC matrix test (SEC-022) and definer functions broader than claimed (SEC-004): docs/SECURITY.md, fixed in T03b."
     },
     {
       "id": "T03",
       "title": "Web foundation + first vertical slice (PWA install, mobile login, demo data home)",
       "depends_on": [
         "T02"
+      ],
+      "status": "PASS",
+      "evidence": [
+        {
+          "at": "2026-12-21T16:23:25+00:00",
+          "text": "scripts/ci_local.sh: all 23 steps passed, exit 0"
+        },
+        {
+          "at": "2026-12-21T16:23:25+00:00",
+          "text": "api pytest: 101 passed; scripts pytest: 18 passed; ruff, mypy, bandit clean"
+        },
+        {
+          "at": "2026-12-21T16:23:25+00:00",
+          "text": "web: tsc -b, eslint --max-warnings=0 and prettier --check clean; vitest 12 files, 99 tests passed; OpenAPI client matches the API"
+        },
+        {
+          "at": "2026-12-21T16:23:25+00:00",
+          "text": "Playwright: 41 passed, 0 skipped (Pixel 7 phone + 1280 desktop); axe: 0 serious/critical on 7 screens at 360/768/1280 in dark and light"
+        },
+        {
+          "at": "2026-12-21T16:23:25+00:00",
+          "text": "PWA: manifest with regular and maskable icons; the app shell opens offline, says so, and recovers (pwa.spec)"
+        },
+        {
+          "at": "2026-12-21T16:23:25+00:00",
+          "text": "npm run size: initial JS 159.0 KB gzip in 12 files (budget 200 KB); CSS 7.3 KB"
+        },
+        {
+          "at": "2026-12-21T16:23:25+00:00",
+          "text": "pip-audit: No known vulnerabilities found; npm audit: found 0 vulnerabilities"
+        },
+        {
+          "at": "2026-12-21T16:23:25+00:00",
+          "text": "old ARGON project: npm run lint exit 0, npm test 13/13 passed; the only change outside ASCEND-STUDY-V3 is tsconfig.json"
+        }
+      ],
+      "notes": "Arabic-first RTL login, institute chooser, home, settings, account menu and session-ended screens against the real API, with two demo institutes. Not covered: the PWA update prompt (NOT VERIFIED, planned for T12); install on a real phone and the HTTPS phone trial (BLOCKED, no device); the visual design (D-013 OPEN until Zain approves); the spec 29 Figma map (BLOCKED, proxy 403)."
+    },
+    {
+      "id": "T03b",
+      "title": "Fix the backend security review findings (SEC-001..022) with failing tests first; add gitleaks as a gate",
+      "depends_on": [
+        "T03"
       ],
       "status": "PENDING"
     },
@@ -144,6 +187,9 @@
       "status": "PENDING"
     }
   ],
-  "blockers": [],
-  "next_step": "T03: web foundation (Vite + React 19 + TS strict + Tailwind v4 + PWA), OpenAPI client, Arabic RTL login and home against the real API, Playwright E2E + axe."
+  "blockers": [
+    "Real phone: PWA install and the HTTPS phone trial (spec 19, 28) need a physical device; BLOCKED, browser emulation only",
+    "Figma MCP and Motion Docs MCP: the proxy refuses the tunnel (403); spec 29 Figma map not made"
+  ],
+  "next_step": "T03b: fix SEC-001..022 test-first (body size limit, login lockout, forced password change, definer functions, proxy headers, root_path, log leaks, owner race, safe defaults, HMAC fingerprints, 500 headers, TLS for admin URLs, test-cluster marker, rate-limit events), add gitleaks; then T04."
 }

@@ -208,7 +208,9 @@ def test_password_change_revokes_other_sessions(api: Api, world: World, app: Any
     response = api.post("/api/v1/auth/password", {"current_password": TEST_PASSWORD, "new_password": "a-brand-new-passphrase"})
     assert response.status_code == 204
     assert api.get("/api/v1/auth/session").status_code == 200  # this device got a fresh session
-    assert other_device.get("/api/v1/auth/session").status_code == 401
+    ended = other_device.get("/api/v1/auth/session")
+    assert ended.status_code == 401
+    assert ended.json()["error"]["code"] == "session_expired"  # the other device is told its session ended
     fresh = Api(app)
     assert fresh.login(member.email, "a-brand-new-passphrase").status_code == 200
 
@@ -230,7 +232,9 @@ def test_role_change_revokes_the_members_sessions(api: Api, world: World, app: A
     members = api.get("/api/v1/members").json()["items"]
     membership_id = next(m["id"] for m in members if m["user_id"] == str(student.user_id))
     assert api.patch(f"/api/v1/members/{membership_id}", {"role": "teacher"}).status_code == 200
-    assert student_client.get("/api/v1/auth/session").status_code == 401
+    ended = student_client.get("/api/v1/auth/session")
+    assert ended.status_code == 401
+    assert ended.json()["error"]["code"] == "session_expired"
 
 
 def test_auth_events_record_success_and_failure(api: Api, world: World, database: TestDatabase) -> None:

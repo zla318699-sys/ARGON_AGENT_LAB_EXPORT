@@ -6,6 +6,7 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
+from ascend_api.core.config import Settings
 from ascend_api.main import create_app
 from tests.conftest import Api, TestDatabase, make_settings
 
@@ -67,3 +68,9 @@ def test_docs_are_disabled_in_production(database: TestDatabase) -> None:
     app: Any = create_app(make_settings(database, env="production"))
     client = TestClient(app, base_url="https://testserver")
     assert client.get("/api/docs").status_code == 404
+
+
+def test_meta_publishes_session_lifetimes_for_the_client(api: Api, settings: Settings) -> None:
+    meta = api.get("/api/v1/meta").json()
+    assert meta["session_idle_days"] == settings.session_idle_days
+    assert meta["session_absolute_days"] == settings.session_absolute_days

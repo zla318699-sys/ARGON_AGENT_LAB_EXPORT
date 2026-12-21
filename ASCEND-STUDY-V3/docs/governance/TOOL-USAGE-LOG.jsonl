@@ -2,3 +2,7 @@
 {"task_id": "T01", "tool": "docker", "kind": "cli", "status": "VERIFIED", "result": "dockerd started; postgres:17 pulled (sha256:1b1eb5b6a581...)", "at": "2026-12-21"}
 {"task_id": "T01", "tool": "scripts/inventory_tools.py", "kind": "cli", "status": "APPLIED", "result": "31 of 42 spec skills discovered on disk, 11 not found", "at": "2026-12-21"}
 {"task_id": "T01", "tool": "scripts/resource_check.py", "kind": "cli", "status": "APPLIED", "result": "PASS: 14.6 GiB RAM free, 58.51 GiB disk free", "at": "2026-12-21"}
+{"task_id": "T02", "tool": "superpowers:test-driven-development", "kind": "skill", "status": "APPLIED", "result": "Tests written first; RED confirmed (ImportError: cannot import name 'admin'); then GREEN 94 passed", "at": "2026-12-21"}
+{"task_id": "T02", "tool": "Context7 query-docs (/websites/fastapi_tiangolo)", "kind": "mcp", "status": "VERIFIED", "result": "Depends(..., scope='function') runs teardown before the response is sent; used for the tenant transaction commit", "at": "2026-12-21"}
+{"task_id": "T02", "tool": "pytest + PostgreSQL 17 (docker compose project ascend-v3-test)", "kind": "cli", "status": "VERIFIED", "result": "94 passed in 9.68s", "at": "2026-12-21"}
+{"task_id": "T02", "tool": "ruff / mypy --strict / bandit / pip-audit", "kind": "cli", "status": "VERIFIED", "result": "all clean; pip-audit: No known vulnerabilities found", "at": "2026-12-21"}

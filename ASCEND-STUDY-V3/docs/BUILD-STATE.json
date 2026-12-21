@@ -4,24 +4,146 @@
   "workspace": "ASCEND-STUDY-V3/ in zla318699-sys/argon_agent_lab_export",
   "branch": "claude/nifty-hypatia-vvwnll",
   "persistence": "local commits, pushed to the feature branch only (approved by Zain on 2026-12-20); no PR, no main, no deployment",
-  "updated_at": "2026-12-21T10:30:00+00:00",
-  "current_task": "T01",
+  "updated_at": "2026-12-21T10:47:12+00:00",
+  "current_task": "T02",
   "last_commit": null,
   "resume_protocol": "Read this file and docs/DECISIONS.md, run git status and git log in ASCEND-STUDY-V3, then continue with next_step. Never rebuild finished tasks.",
   "tasks": [
-    {"id": "T01", "title": "Isolated workspace, docs, governance, PG17 compose, resource check", "depends_on": [], "status": "IN_PROGRESS"},
-    {"id": "T02", "title": "Backend core: identity, sessions, CSRF, rate limit, RLS, RBAC, audit, CLI, seed", "depends_on": ["T01"], "status": "PENDING"},
-    {"id": "T03", "title": "Web foundation + first vertical slice (PWA install, mobile login, demo data home)", "depends_on": ["T02"], "status": "PENDING"},
-    {"id": "T04", "title": "Academic core, seven subjects, M1 Home bento, design system page", "depends_on": ["T03"], "status": "PENDING"},
-    {"id": "T05", "title": "M4 Materials (PDF upload, viewer, search, sources) + M2 Study environment", "depends_on": ["T04"], "status": "PENDING"},
-    {"id": "T06", "title": "M3 Learning engine (12-step machine) + unified simulation engine + Switching sim", "depends_on": ["T04"], "status": "PENDING"},
-    {"id": "T07", "title": "M5 Exams and assessments", "depends_on": ["T06"], "status": "PENDING"},
-    {"id": "T08", "title": "M7 Memory and revision + M6 Planner and gamification", "depends_on": ["T06"], "status": "PENDING"},
-    {"id": "T09", "title": "M8 Teacher and institution studio, full RBAC matrix", "depends_on": ["T07"], "status": "PENDING"},
-    {"id": "T10", "title": "M9 Remaining subject simulations, knowledge graph, 3D viewers", "depends_on": ["T06"], "status": "PENDING"},
-    {"id": "T11", "title": "M10 CORTEX rules, recommendations, decision log", "depends_on": ["T07", "T08"], "status": "PENDING"},
-    {"id": "T12", "title": "PWA hardening, performance, security scans, final reports, traceability", "depends_on": ["T09", "T10", "T11"], "status": "PENDING"}
+    {
+      "id": "T01",
+      "title": "Isolated workspace, docs, governance, PG17 compose, resource check",
+      "depends_on": [],
+      "status": "PASS",
+      "evidence": [
+        {
+          "at": "2026-12-21T10:47:12+00:00",
+          "text": "commit 28b4b1a pushed to claude/nifty-hypatia-vvwnll"
+        },
+        {
+          "at": "2026-12-21T10:47:12+00:00",
+          "text": "scripts/test_governance.py: 7 passed"
+        },
+        {
+          "at": "2026-12-21T10:47:12+00:00",
+          "text": "resource_check PASS (14.6 GiB RAM, 58.51 GiB disk)"
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "title": "Backend core: identity, sessions, CSRF, rate limit, RLS, RBAC, audit, CLI, seed",
+      "depends_on": [
+        "T01"
+      ],
+      "status": "PASS",
+      "evidence": [
+        {
+          "at": "2026-12-21T10:47:12+00:00",
+          "text": "pytest (api, PG17 test cluster :55433, throwaway marked DB): 94 passed in 9.68s, 0 warnings"
+        },
+        {
+          "at": "2026-12-21T10:47:12+00:00",
+          "text": "ruff check: All checks passed; ruff format: 41 files already formatted"
+        },
+        {
+          "at": "2026-12-21T10:47:12+00:00",
+          "text": "mypy --strict (27 files): Success: no issues found"
+        },
+        {
+          "at": "2026-12-21T10:47:12+00:00",
+          "text": "bandit -r ascend_api: No issues identified"
+        },
+        {
+          "at": "2026-12-21T10:47:12+00:00",
+          "text": "pip-audit -r requirements.txt: No known vulnerabilities found"
+        }
+      ],
+      "notes": "RLS FORCE on every tenant table, app role without BYPASSRLS, definer functions with pinned search_path, sessions hashed (SHA-256), CSRF double-submit + Origin, Postgres-shared rate limit, RBAC matrix test over every /api/v1 route x 4 roles, migrations round-trip + downgrade guard"
+    },
+    {
+      "id": "T03",
+      "title": "Web foundation + first vertical slice (PWA install, mobile login, demo data home)",
+      "depends_on": [
+        "T02"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T04",
+      "title": "Academic core, seven subjects, M1 Home bento, design system page",
+      "depends_on": [
+        "T03"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T05",
+      "title": "M4 Materials (PDF upload, viewer, search, sources) + M2 Study environment",
+      "depends_on": [
+        "T04"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T06",
+      "title": "M3 Learning engine (12-step machine) + unified simulation engine + Switching sim",
+      "depends_on": [
+        "T04"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T07",
+      "title": "M5 Exams and assessments",
+      "depends_on": [
+        "T06"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T08",
+      "title": "M7 Memory and revision + M6 Planner and gamification",
+      "depends_on": [
+        "T06"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T09",
+      "title": "M8 Teacher and institution studio, full RBAC matrix",
+      "depends_on": [
+        "T07"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T10",
+      "title": "M9 Remaining subject simulations, knowledge graph, 3D viewers",
+      "depends_on": [
+        "T06"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T11",
+      "title": "M10 CORTEX rules, recommendations, decision log",
+      "depends_on": [
+        "T07",
+        "T08"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T12",
+      "title": "PWA hardening, performance, security scans, final reports, traceability",
+      "depends_on": [
+        "T09",
+        "T10",
+        "T11"
+      ],
+      "status": "PENDING"
+    }
   ],
   "blockers": [],
-  "next_step": "Finish T01, then build the backend core (T02)."
+  "next_step": "T03: web foundation (Vite + React 19 + TS strict + Tailwind v4 + PWA), OpenAPI client, Arabic RTL login and home against the real API, Playwright E2E + axe."
 }

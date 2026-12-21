@@ -1,0 +1,187 @@
+"""Who is calling, in which tenant, with which permissions; and the tenant-scoped DB session.
+
+Every /api/v1 route declares exactly one of:
+  - Depends(public)            no session needed
+  - Depends(session_only)      any signed-in user, tenant not required
+  - Depends(require(P.X))      signed in, tenant selected, role grants permission X
+tests/test_rbac_matrix.py fails for a route that declares none.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import uuid
+from collections.abc import Iterator
+from dataclasses import dataclass
+from typing import Annotated, Final
+
+from fastapi import Depends, Request
+from sqlalchemy.orm import Session
+from starlette.responses import Response
+
+from ascend_api.core.config import Settings
+from ascend_api.core.db import Database
+from ascend_api.core.errors import AppError
+from ascend_api.core.permissions import PUBLIC, ROLE_PERMISSIONS, SESSION, Permission
+from ascend_api.core.sessions import SessionStore
+
+MAX_TOKEN_LENGTH: Final = 128
+
+
+@dataclass(frozen=True)
+class RequestContext:
+    session_id: uuid.UUID
+    user_id: uuid.UUID
+    tenant_id: uuid.UUID | None
+    tenant_name: str | None
+    tenant_slug: str | None
+    role: str | None
+    email: str
+    display_name: str
+    locale: str
+    token: str
+
+    @property
+    def permissions(self) -> frozenset[Permission]:
+        if self.role is None:
+            return frozenset()
+        return ROLE_PERMISSIONS.get(self.role, frozenset())
+
+
+def settings_of(request: Request) -> Settings:
+    settings: Settings = request.app.state.settings
+    return settings
+
+
+def client_ip(request: Request) -> str:
+    """The peer address, or the address added by the n-th trusted proxy when proxies are configured."""
+    peer = request.client.host if request.client else ""
+    hops = settings_of(request).trusted_proxy_hops
+    if hops > 0:
+        forwarded = [p.strip() for p in request.headers.get("x-forwarded-for", "").split(",") if p.strip()]
+        if len(forwarded) >= hops:
+            candidate = forwarded[-hops]
+            try:
+                return str(ipaddress.ip_address(candidate))
+            except ValueError:
+                return peer
+    return peer
+
+
+def user_agent(request: Request) -> str:
+    return request.headers.get("user-agent", "")[:300]
+
+
+def clear_session_cookie_header(settings: Settings) -> str:
+    secure = "; Secure" if settings.cookie_secure else ""
+    return f"{settings.session_cookie_name}=; Max-Age=0; Path=/; HttpOnly; SameSite=lax{secure}"
+
+
+def set_session_cookie(response: Response, settings: Settings, token: str, max_age: int) -> None:
+    response.set_cookie(
+        settings.session_cookie_name,
+        token,
+        max_age=max(max_age, 0),
+        path="/",
+        secure=settings.cookie_secure,
+        httponly=True,
+        samesite="lax",
+    )
+
+
+def clear_session_cookie(response: Response, settings: Settings) -> None:
+    response.delete_cookie(settings.session_cookie_name, path="/", secure=settings.cookie_secure, httponly=True, samesite="lax")
+
+
+def set_csrf_cookie(response: Response, settings: Settings, token: str) -> None:
+    response.set_cookie(
+        settings.csrf_cookie_name,
+        token,
+        max_age=settings.absolute_seconds,
+        path="/",
+        secure=settings.cookie_secure,
+        httponly=False,
+        samesite="strict",
+    )
+
+
+def get_context(request: Request) -> RequestContext:
+    settings = settings_of(request)
+    token = request.cookies.get(settings.session_cookie_name)
+    if not token or len(token) > MAX_TOKEN_LENGTH:
+        raise AppError("not_authenticated", 401)
+    store: SessionStore = request.app.state.sessions
+    resolved = store.resolve(token)
+    if resolved is None or resolved.status != "ok" or resolved.session_id is None or resolved.user_id is None:
+        code = "session_expired" if resolved is not None and resolved.status == "expired" else "not_authenticated"
+        raise AppError(code, 401, headers={"Set-Cookie": clear_session_cookie_header(settings)})
+    return RequestContext(
+        session_id=resolved.session_id,
+        user_id=resolved.user_id,
+        tenant_id=resolved.tenant_id,
+        tenant_name=resolved.tenant_name,
+        tenant_slug=resolved.tenant_slug,
+        role=resolved.role,
+        email=resolved.email or "",
+        display_name=resolved.display_name or "",
+        locale=resolved.locale or "ar",
+        token=token,
+    )
+
+
+class Require:
+    """Dependency: signed in, a tenant selected, and the role grants the permission."""
+
+    def __init__(self, permission: Permission) -> None:
+        self.__ascend_permission__ = permission
+
+    def __call__(self, ctx: RequestContext = Depends(get_context)) -> RequestContext:
+        if ctx.tenant_id is None or ctx.role is None:
+            raise AppError("tenant_required", 409)
+        if self.__ascend_permission__ not in ctx.permissions:
+            raise AppError("forbidden", 403)
+        return ctx
+
+
+def require(permission: Permission) -> Require:
+    return Require(permission)
+
+
+class _SessionOnly:
+    __ascend_permission__ = SESSION
+
+    def __call__(self, ctx: RequestContext = Depends(get_context)) -> RequestContext:
+        return ctx
+
+
+class _Public:
+    __ascend_permission__ = PUBLIC
+
+    def __call__(self) -> None:
+        return None
+
+
+session_only = _SessionOnly()
+public = _Public()
+
+SessionContext = Annotated[RequestContext, Depends(session_only)]
+
+
+def tenant_db(request: Request, ctx: RequestContext = Depends(get_context)) -> Iterator[Session]:
+    """A session whose every transaction carries this request's tenant and user for row-level security.
+
+    Declared with scope="function" so the commit happens before the response is sent.
+    """
+    db: Database = request.app.state.db
+    session = db.scoped(ctx.tenant_id, ctx.user_id)
+    try:
+        yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
+TenantDB = Annotated[Session, Depends(tenant_db, scope="function")]

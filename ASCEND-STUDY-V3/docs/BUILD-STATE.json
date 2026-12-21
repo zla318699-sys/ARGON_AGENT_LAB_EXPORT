@@ -1,11 +1,11 @@
 {
-  "project": "ASCEND STUDY V3",
-  "spec": "docs/SPEC.md (Master Build Prompt v4.0, sha256 19d0754591b8c888981df8d17c493661d2d2b22c22261cbb9421855087feb976)",
+  "project": "ASCEND STUDY V5 (workspace ASCEND-STUDY-V3)",
+  "spec": "docs/SPEC-V5.md (ASCEND STUDY V5 — Joyful Living Luxury, sha256 e9535873488bdf7adbe7c255a351bbde7c0201de2f51c4b9327b06ff4ecb407b); docs/SPEC.md (Master Build Prompt v4.0) still governs what V5 does not change (D-034)",
   "workspace": "ASCEND-STUDY-V3/ in zla318699-sys/argon_agent_lab_export",
   "branch": "claude/nifty-hypatia-vvwnll",
   "persistence": "local commits, pushed to the feature branch only (approved by Zain on 2026-12-20); no PR, no main, no deployment",
-  "updated_at": "2026-12-21T16:24:18+00:00",
-  "current_task": "T03",
+  "updated_at": "2026-12-21T21:04:13+00:00",
+  "current_task": "T03b",
   "last_commit": "9d5c9ba92b336f36bc3cd78bc528f59a30b3bf8d",
   "resume_protocol": "Read this file and docs/DECISIONS.md, run git status and git log in ASCEND-STUDY-V3, then continue with next_step. Never rebuild finished tasks.",
   "tasks": [
@@ -113,15 +113,15 @@
     },
     {
       "id": "T04",
-      "title": "Academic core, seven subjects, M1 Home bento, design system page",
+      "title": "V5 art direction in code and Figma: Dynamic Aurora tokens (Day/Twilight), Living Liquid Glass (5 grades + low-cost fallback), editorial type, motion engine (110/180/240 ms, adaptive, reduced motion), NOVA companion states, microinteractions; Figma variables, foundations, components, flows, accessibility and the 5 reference screens (desktop/mobile x day/twilight)",
       "depends_on": [
-        "T03"
+        "T03b"
       ],
       "status": "PENDING"
     },
     {
       "id": "T05",
-      "title": "M4 Materials (PDF upload, viewer, search, sources) + M2 Study environment",
+      "title": "Academic core + M1 Home: subjects, units, concepts, Study Library importer (labelled demo content until the real files arrive), living Home (bento, journey map, plan, next session, reviews due, mastery, achievements, recommendations, quick actions, focus mode)",
       "depends_on": [
         "T04"
       ],
@@ -129,15 +129,15 @@
     },
     {
       "id": "T06",
-      "title": "M3 Learning engine (12-step machine) + unified simulation engine + Switching sim",
+      "title": "Subject Universe: seven subject worlds with procedural 3D scenes (lazy, one scene at a time, adaptive quality, 2D fallback) tied to each subject's concepts",
       "depends_on": [
-        "T04"
+        "T05"
       ],
       "status": "PENDING"
     },
     {
       "id": "T07",
-      "title": "M5 Exams and assessments",
+      "title": "Interactive Learning Engine: deterministic simulation kernel (state machine, events, timeline with step back/forward, speed, parameters; explanation, guided, free and challenge modes) with shared 2D/3D renderers; Switching and Processors labs",
       "depends_on": [
         "T06"
       ],
@@ -145,15 +145,15 @@
     },
     {
       "id": "T08",
-      "title": "M7 Memory and revision + M6 Planner and gamification",
+      "title": "Labs: Databases (safe SQL sandbox, query visualisation), Visual Basic (safe interpreter, forms, events, tracing), Windows Systems (processes, memory, files, permissions), Computer Services (assembly, troubleshooting), Technical Reports (report builder)",
       "depends_on": [
-        "T06"
+        "T07"
       ],
       "status": "PENDING"
     },
     {
       "id": "T09",
-      "title": "M8 Teacher and institution studio, full RBAC matrix",
+      "title": "M2 Study Environment + M3 Smart Learning: ten-step explain/recall/analyse/correct/remediate/retest/connect loop, active recall without shown answers, mastery gates, notes, mind maps, session timer, focus mode, NOVA guidance",
       "depends_on": [
         "T07"
       ],
@@ -161,28 +161,50 @@
     },
     {
       "id": "T10",
-      "title": "M9 Remaining subject simulations, knowledge graph, 3D viewers",
+      "title": "M4 Materials & Knowledge: PDF upload (type and size checks, stored outside the web root, random names, never executed), viewer, search, document/page/section references",
       "depends_on": [
-        "T06"
+        "T05"
       ],
       "status": "PENDING"
     },
     {
       "id": "T11",
-      "title": "M10 CORTEX rules, recommendations, decision log",
+      "title": "M5 Exams & Assessments: server-owned time and score, idempotent saves, one submission, offline answers shown as unconfirmed",
       "depends_on": [
-        "T07",
-        "T08"
+        "T09"
       ],
       "status": "PENDING"
     },
     {
       "id": "T12",
-      "title": "PWA hardening, performance, security scans, final reports, traceability",
+      "title": "M7 Memory & Revision (1/4/7/14/30/60-day adaptive schedule, cards, mind maps, memory palace) + M6 Planner + Performance & Achievements (mastery maps, rings, charts, badges earned from real performance)",
       "depends_on": [
-        "T09",
-        "T10",
         "T11"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T13",
+      "title": "M8 Teacher & Institution Studio + platform administration: classes, content, member invitations (closes SEC-007), full RBAC and tenant-isolation tests",
+      "depends_on": [
+        "T12"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T14",
+      "title": "M10 CORTEX: explainable rules for diagnosis, weakness and error patterns, mastery estimation, recommendations, adaptive scheduling, difficulty adjustment, decision log",
+      "depends_on": [
+        "T12"
+      ],
+      "status": "PENDING"
+    },
+    {
+      "id": "T15",
+      "title": "Hardening and delivery: PWA update prompt, performance and memory measurements, low-end mode, security scans, visual quality report against Figma, installation guide, final verification report and traceability",
+      "depends_on": [
+        "T13",
+        "T14"
       ],
       "status": "PENDING"
     }
@@ -191,5 +213,5 @@
     "Real phone: PWA install and the HTTPS phone trial (spec 19, 28) need a physical device; BLOCKED, browser emulation only",
     "Figma MCP and Motion Docs MCP: the proxy refuses the tunnel (403); spec 29 Figma map not made"
   ],
-  "next_step": "T03b: fix SEC-001..022 test-first (body size limit, login lockout, forced password change, definer functions, proxy headers, root_path, log leaks, owner race, safe defaults, HMAC fingerprints, 500 headers, TLS for admin URLs, test-cluster marker, rate-limit events), add gitleaks; then T04."
+  "next_step": "T03b: fix SEC-001..022 test-first (SEC-007 moves to T13 with member invitations), add gitleaks; then T04 (V5 art direction in code and Figma)."
 }

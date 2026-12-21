@@ -13,6 +13,7 @@ it only says the mandatory tools were really used. BLOCKED tools stay in the den
 | AskUserQuestion | T01 |
 | Context7 | T03 |
 | Context7 query-docs (/websites/fastapi_tiangolo) | T02 |
+| Figma connector (claude.ai) | T04 |
 | ascend-design-foundations:ascend-arabic-rtl | T03 |
 | ascend-design-foundations:ascend-design-system-patterns | T03 |
 | bandit / pip-audit / npm audit | T03 |

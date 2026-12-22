@@ -67,6 +67,16 @@ describe('contrast helpers', () => {
     expect(contrastRatio(parseColor('#777777'), parseColor('#777777'))).toBeCloseTo(1, 5);
   });
 
+  it('a theme inherits what :root declares unless it overrides it, as the cascade does', () => {
+    const css = `
+      :root, [data-theme='dark'] { --a: #000000; --b: #111111; }
+      [data-theme='light'] { --a: #ffffff; }
+      @media (prefers-reduced-motion: reduce) { :root:not([data-motion='full']) { --b: #222222; } }
+      :root { --c: var(--a); }`;
+    expect(readThemeTokens(css, 'light')).toEqual({ a: '#ffffff', b: '#111111', c: 'var(--a)' });
+    expect(readThemeTokens(css, 'dark')).toEqual({ a: '#000000', b: '#111111', c: 'var(--a)' });
+  });
+
   it('composite alpha over an opaque base', () => {
     expect(composite(parseColor('rgb(255 255 255 / 0.5)'), parseColor('#000000'))).toEqual({
       r: 127.5,

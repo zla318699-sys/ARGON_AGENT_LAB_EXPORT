@@ -47,7 +47,7 @@ export default defineConfig({
       name: 'desktop',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
       dependencies: ['setup'],
-      testMatch: /(auth|a11y|security|layout)\.spec\.ts/,
+      testMatch: /(auth|a11y|security|layout|design-system)\.spec\.ts/,
     },
     ...(screenshots
       ? [

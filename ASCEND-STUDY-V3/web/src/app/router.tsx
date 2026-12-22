@@ -15,6 +15,8 @@ export const routes = [
       { path: 'select-tenant', lazy: () => import('@/features/auth/TenantChooserPage') },
       { path: 'change-password', lazy: () => import('@/features/auth/ChangeTemporaryPasswordPage') },
       { path: 'session-expired', lazy: () => import('@/features/auth/SessionExpiredPage') },
+      // The living design system: public, unlinked and without data (spec 10 and 11).
+      { path: 'design-system', lazy: () => import('@/features/design-system/DesignSystemPage') },
       {
         Component: RequireTenant,
         children: [

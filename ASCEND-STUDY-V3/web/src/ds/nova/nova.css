@@ -1,0 +1,145 @@
+/*
+ * NOVA's movement (spec 18 and 19). Every animation plays a set number of times when the state
+ * changes (the svg is keyed by state) and then rests: nothing loops forever. Only transform and
+ * opacity move, so the work stays on the compositor. Under reduced motion `data-animate` is false and
+ * nothing here applies.
+ */
+.nova :is(.nova-figure, .nova-prop, .nova-eye, .nova-mouth, .nova-dot, .nova-bit, .nova-hand) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.nova .nova-figure {
+  transform-origin: 50% 100%;
+}
+
+.nova[data-animate='true'][data-state='idle'] .nova-figure {
+  animation: nova-float 3s var(--ease-in-out) 2;
+}
+.nova[data-animate='true'][data-state='idle'] .nova-eye {
+  animation: nova-blink 3s var(--ease-in-out) 2;
+}
+.nova[data-animate='true'][data-state='welcome'] .nova-figure {
+  animation: nova-tilt 1.2s var(--ease-in-out) 2;
+}
+.nova[data-animate='true'][data-state='welcome'] .nova-prop {
+  animation: nova-pop var(--duration-celebrate) var(--ease-emphasis) 1;
+}
+.nova[data-animate='true'][data-state='thinking'] .nova-dot {
+  animation: nova-dot 1.2s var(--ease-in-out) 3;
+}
+.nova[data-animate='true'][data-state='thinking'] .nova-dot:nth-child(2) {
+  animation-delay: 160ms;
+}
+.nova[data-animate='true'][data-state='thinking'] .nova-dot:nth-child(3) {
+  animation-delay: 320ms;
+}
+.nova[data-animate='true'][data-state='explaining'] .nova-mouth {
+  animation: nova-talk 0.36s var(--ease-in-out) 6;
+}
+.nova[data-animate='true']:is([data-state='encouraging'], [data-state='correct']) .nova-figure {
+  animation: nova-hop var(--duration-celebrate) var(--ease-emphasis) 2;
+}
+.nova[data-animate='true'][data-state='hinting'] .nova-prop {
+  animation: nova-glow 1.1s var(--ease-in-out) 3;
+}
+.nova[data-animate='true'][data-state='incorrect'] .nova-figure {
+  animation: nova-tilt 1s var(--ease-in-out) 1;
+}
+.nova[data-animate='true']:is([data-state='achievement'], [data-state='celebration']) .nova-figure {
+  animation: nova-hop var(--duration-celebrate) var(--ease-emphasis) 2;
+}
+.nova[data-animate='true'][data-state='achievement'] .nova-prop {
+  animation: nova-pop var(--duration-celebrate) var(--ease-emphasis) 1;
+}
+.nova[data-animate='true'][data-state='celebration'] .nova-bit {
+  animation: nova-confetti 1.2s var(--ease-out-quint) 2;
+}
+.nova[data-animate='true'][data-state='focus'] .nova-figure {
+  animation: nova-breathe 3s var(--ease-in-out) 2;
+}
+.nova[data-animate='true'][data-state='simulation'] .nova-prop {
+  animation: nova-nudge 0.9s var(--ease-in-out) 3;
+}
+.nova[data-animate='true'][data-state='revision'] .nova-hand {
+  transform-origin: 50% 100%;
+  animation: nova-turn 1.2s var(--ease-in-out) 1;
+}
+
+@keyframes nova-float {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes nova-blink {
+  0%,
+  86%,
+  100% {
+    transform: scaleY(1);
+  }
+  92% {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes nova-tilt {
+  25% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(5deg);
+  }
+}
+@keyframes nova-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes nova-dot {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes nova-talk {
+  50% {
+    transform: scaleY(0.45);
+  }
+}
+@keyframes nova-hop {
+  40% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes nova-glow {
+  50% {
+    transform: scale(1.12);
+    opacity: 0.85;
+  }
+}
+@keyframes nova-confetti {
+  from {
+    transform: translateY(6px) scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes nova-breathe {
+  50% {
+    transform: scale(1.015);
+  }
+}
+@keyframes nova-nudge {
+  50% {
+    transform: translate(-3px, 3px);
+  }
+}
+@keyframes nova-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

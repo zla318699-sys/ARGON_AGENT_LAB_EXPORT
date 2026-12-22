@@ -1,6 +1,7 @@
 /** Renders real routes with the real API client, answering requests from a table of handlers. */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 import { vi } from 'vitest';
@@ -41,6 +42,12 @@ export function stubApi(handlers: Record<string, Handler>) {
     sent: (method: string, path: string) =>
       requests.filter((r) => r.method === method && new URL(r.url).pathname === path),
   };
+}
+
+/** Renders one component with the real translations, for components that need no router or API. */
+export async function renderWithI18n(ui: ReactElement, language: 'ar' | 'en' = 'ar') {
+  const i18n = await createI18n(language, () => 'latn', true);
+  return { ...render(<I18nextProvider i18n={i18n}>{ui}</I18nextProvider>), i18n };
 }
 
 export async function renderRoutes(routes: RouteObject[], path: string) {

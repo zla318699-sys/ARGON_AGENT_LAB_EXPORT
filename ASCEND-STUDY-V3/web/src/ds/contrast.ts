@@ -44,12 +44,20 @@ export function contrastRatio(a: Rgba, b: Rgba): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Collects the custom properties declared in the block whose selector mentions the theme. */
+/**
+ * Collects the custom properties a theme ends up with, as the cascade would: blocks for `:root` and
+ * blocks for the theme, in source order, later declarations winning. Conditional blocks are skipped.
+ */
 export function readThemeTokens(css: string, theme: 'dark' | 'light'): Record<string, string> {
   const tokens: Record<string, string> = {};
+  const applies = new Set([':root', `[data-theme='${theme}']`]);
   const blocks = css.matchAll(/([^{}]+)\{([^{}]*)\}/g);
   for (const [, selector = '', body = ''] of blocks) {
-    if (!selector.includes(`[data-theme='${theme}']`)) continue;
+    const selectors = selector
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .split(',')
+      .map((part) => part.trim());
+    if (!selectors.some((part) => applies.has(part))) continue;
     for (const [, name = '', value = ''] of body.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g))
       tokens[name] = value.trim();
   }

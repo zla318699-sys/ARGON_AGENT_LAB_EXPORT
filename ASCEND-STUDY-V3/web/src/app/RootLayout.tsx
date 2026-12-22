@@ -65,7 +65,7 @@ export function RootLayout() {
         closeButton={false}
         toastOptions={{
           classNames: {
-            toast: 'glass rounded-control! border-glass-border! bg-glass-solid! text-ink! font-sans!',
+            toast: 'rounded-control! border-glass-border! bg-surface! shadow-raised! text-ink! font-sans!',
             description: 'text-ink-muted!',
             actionButton: 'bg-accent! text-accent-ink! rounded-[10px]! min-h-9! px-3!',
             cancelButton: 'bg-glass! text-ink! rounded-[10px]! min-h-9! px-3!',

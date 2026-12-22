@@ -45,7 +45,7 @@ export function AccountMenu({ session }: { session: Session }) {
         <DropdownMenu.Content
           align="end"
           sideOffset={8}
-          className="z-50 w-72 rounded-control border border-glass-border bg-glass-solid p-2 text-ink shadow-xl"
+          className="z-50 w-72 rounded-control border border-glass-border bg-surface p-2 text-ink shadow-float"
         >
           <div className="px-3 pb-2 pt-1">
             <p className="font-medium">

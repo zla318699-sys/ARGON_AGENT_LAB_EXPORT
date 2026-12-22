@@ -4,7 +4,7 @@
   "workspace": "ASCEND-STUDY-V3/ in zla318699-sys/argon_agent_lab_export",
   "branch": "claude/nifty-hypatia-vvwnll",
   "persistence": "local commits, pushed to the feature branch only (approved by Zain on 2026-12-20); no PR, no main, no deployment",
-  "updated_at": "2026-12-22T01:32:12+00:00",
+  "updated_at": "2026-12-22T02:27:36+00:00",
   "current_task": "T04",
   "last_commit": "a32fc297f54c1690b5aa71fa11ef7b56dfb3f5cb",
   "resume_protocol": "Read this file and docs/DECISIONS.md, run git status and git log in ASCEND-STUDY-V3, then continue with next_step. Never rebuild finished tasks.",
@@ -136,7 +136,14 @@
       "depends_on": [
         "T03b"
       ],
-      "status": "PENDING"
+      "status": "IN_PROGRESS",
+      "evidence": [
+        {
+          "at": "2026-12-22T02:27:36+00:00",
+          "text": "web/src/ds (tokens.css, motion.ts, Surface.tsx, nova/, token-export.ts); /design-system; web/e2e/design-system.spec.ts and visual-quality.ts; docs/design/tokens.json; D-048..D-055"
+        }
+      ],
+      "notes": "Code checkpoint: V5 tokens for Twilight and Day, five glass grades with fallbacks, motion values and adaptive performance, NOVA with thirteen states, the design-system gallery, the painted-contrast auditor and the token export are in and tested. Open: the Figma half (variables from tokens.json, foundations, components, NOVA to thirteen states, flows, accessibility, reference screens in desktop and mobile, Day and Twilight) and the comparison of screens with Figma."
     },
     {
       "id": "T05",
@@ -233,5 +240,5 @@
     "Motion Docs MCP and the project's own Figma MCP entry: the proxy refuses the tunnel (403). Figma work goes through the claude.ai Figma connector instead (D-035); motion decisions rely on the installed motion skills",
     "Study Library (StudyGuide, Exams, ExamsSolutions) is not reachable from this session (D-036): curriculum content stays labelled demo until the files are provided"
   ],
-  "next_step": "T04: V5 art direction in code and Figma: Dynamic Aurora tokens for Day and Twilight, Living Liquid Glass grades with fallbacks, type, motion at 110/180/240 ms, NOVA states, and the five reference screens (desktop and mobile, light and dark) checked against real screenshots"
+  "next_step": "T04 Figma half: variables from docs/design/tokens.json (Twilight and Day modes), foundations, components, NOVA's thirteen states, flows, accessibility specs and the five reference screens; then compare app screenshots with Figma"
 }

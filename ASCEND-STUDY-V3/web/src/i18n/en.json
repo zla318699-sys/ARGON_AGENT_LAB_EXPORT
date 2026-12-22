@@ -214,5 +214,23 @@
     "http_error": "The request couldn't be completed. Try again.",
     "password_change_required": "Change your temporary password before you continue.",
     "last_owner": "The institute needs at least one owner. Make another member an owner first."
+  },
+  "nova": {
+    "name": "NOVA",
+    "states": {
+      "welcome": "NOVA welcomes you",
+      "idle": "NOVA is with you",
+      "thinking": "NOVA is thinking",
+      "explaining": "NOVA is explaining",
+      "encouraging": "NOVA is cheering you on",
+      "hinting": "NOVA has a hint for you",
+      "correct": "NOVA: that is correct",
+      "incorrect": "NOVA: worth another look",
+      "achievement": "NOVA marks an achievement",
+      "celebration": "NOVA celebrates with you",
+      "focus": "NOVA is in focus mode",
+      "simulation": "NOVA guides the simulation",
+      "revision": "NOVA reminds you to review"
+    }
   }
 }

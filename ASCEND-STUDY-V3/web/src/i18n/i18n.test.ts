@@ -21,6 +21,18 @@ describe('translations', () => {
     expect([...base(flatten(ar))].sort()).toEqual([...base(flatten(en))].sort());
   });
 
+  it("cover the same keys in Arabic and English in every lazy screen's own bundle", () => {
+    const files = import.meta.glob<object>('/src/features/*/i18n/*.json', { eager: true, import: 'default' });
+    const features = new Set(Object.keys(files).map((path) => path.replace(/\/i18n\/\w+\.json$/, '')));
+    expect(features.size).toBeGreaterThan(0);
+    const base = (keys: string[]) => [...new Set(keys.map((k) => k.replace(PLURAL, '')))].sort();
+    for (const feature of features) {
+      const arKeys = base(flatten(files[`${feature}/i18n/ar.json`] ?? {}));
+      expect(arKeys.length, feature).toBeGreaterThan(0);
+      expect(arKeys, feature).toEqual(base(flatten(files[`${feature}/i18n/en.json`] ?? {})));
+    }
+  });
+
   it('give every Arabic plural all six forms', () => {
     const keys = flatten(ar);
     const plurals = new Set(keys.filter((k) => PLURAL.test(k)).map((k) => k.replace(PLURAL, '')));

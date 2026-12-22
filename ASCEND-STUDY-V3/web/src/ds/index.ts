@@ -4,4 +4,4 @@ export { Segmented, Toggle, type ChoiceOption } from './Choice';
 export { cx } from './cx';
 export { FieldShell, inputClass, PasswordField, SelectField, TextField } from './Field';
 export { Spinner } from './Spinner';
-export { Surface } from './Surface';
+export { GLASS_GRADES, glassClass, Surface, type GlassGrade } from './Surface';

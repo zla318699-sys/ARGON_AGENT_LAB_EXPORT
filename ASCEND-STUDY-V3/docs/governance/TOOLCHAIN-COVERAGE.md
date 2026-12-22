@@ -14,17 +14,19 @@ it only says the mandatory tools were really used. BLOCKED tools stay in the den
 | Context7 | T03 |
 | Context7 query-docs (/websites/fastapi_tiangolo) | T02 |
 | Figma connector (claude.ai) | T04 |
-| ascend-design-foundations:ascend-arabic-rtl | T03, T03b |
-| ascend-design-foundations:ascend-design-system-patterns | T03 |
+| Playwright + axe-core (design-system.spec.ts) | T04 |
+| ascend-design-foundations:ascend-arabic-rtl | T03, T03b, T04 |
+| ascend-design-foundations:ascend-design-system-patterns | T03, T04 |
 | bandit / pip-audit / npm audit | T03, T03b |
 | code-modernization:security-auditor | T03 |
 | docker | T01 |
-| frontend-design | T03 |
+| figma:figma-use | T04 |
+| frontend-design | T03, T04 |
 | gitleaks v8.30.1 (scripts/secret_scan.sh) | T03b |
 | pytest + PostgreSQL 17 (docker compose project ascend-v3-test) | T02, T03b |
 | ruff / mypy --strict / bandit / pip-audit | T02 |
-| scripts/ci_local.sh | T03, T03b |
+| scripts/ci_local.sh | T03, T03b, T04 |
 | scripts/inventory_tools.py | T01 |
 | scripts/resource_check.py | T01 |
-| superpowers:test-driven-development | T02, T03, T03b |
+| superpowers:test-driven-development | T02, T03, T03b, T04 |
 | vitest | T03, T03b |

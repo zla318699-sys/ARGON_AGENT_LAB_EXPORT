@@ -13,7 +13,7 @@ Each requirement from `docs/SPEC.md`, its acceptance check, the evidence, and it
 
 **Release rule (spec 31):** the release cannot close while any mandatory row is FAIL, BLOCKED or NOT VERIFIED.
 
-Last updated at the T03b checkpoint (2026-12-22). The commands behind every "test" below are in `docs/TESTING.md`; `bash scripts/ci_local.sh` runs all of them.
+Last updated at the T04 code checkpoint (2026-12-22); the Figma half of T04 is still open. The commands behind every "test" below are in `docs/TESTING.md`; `bash scripts/ci_local.sh` runs all of them.
 
 Task numbers follow the V5 plan in `docs/BUILD-STATE.json` (D-034). Requirements that the V5 brief adds to this list are traced here as their tasks land, starting with T04.
 
@@ -75,7 +75,7 @@ Task numbers follow the V5 plan in `docs/BUILD-STATE.json` (D-034). Requirements
 | Front end and back end really integrated | Browser suite runs against the real API, the production build and PostgreSQL; no mocks | `scripts/e2e_stack.py`, D-031 | PASS |
 | Offline shell; no API data in the service-worker cache | Opens offline, says so, recovers; no `/api/` entry | `pwa.spec.ts`, D-025 | PASS |
 | Update prompt | A new version is offered, not forced | `UpdatePrompt.tsx`; no test yet | NOT VERIFIED (T15) |
-| Contrast test | Every token pair meets WCAG AA in both themes | `contrast.test.ts` | PASS |
+| Contrast test | Every token pair meets WCAG AA in both themes | `contrast.test.ts`, `tokens.test.ts` | PASS |
 
 ## Design, motion and language (spec 9, 10, 11)
 
@@ -86,15 +86,35 @@ Task numbers follow the V5 plan in `docs/BUILD-STATE.json` (D-034). Requirements
 | Glow only in the background | Fixed background layer, never on cards | `styles.css` (`.aurora-backdrop`) | PASS |
 | Colour never the only carrier of meaning | Status has icon and text | `Banner.tsx` | PASS |
 | Forbidden libraries (MUI, Ant, Chakra, whole Magic UI or Aceternity) | Not installed | `web/package.json` | PASS |
-| A new visual proposal shown before the look is fixed | Zain accepts the look | `docs/design/DESIGN-DIRECTION.md`, 11 screenshots; D-013 OPEN | NOT VERIFIED (awaiting Zain) |
+| A new visual proposal shown before the look is fixed | Zain accepts the look | `docs/design/DESIGN-DIRECTION.md`, 13 screenshots; D-013 OPEN | NOT VERIFIED (awaiting Zain) |
 | Figma map of screens and flows | In Figma, or the blocker recorded | The file holds foundations, NOVA, components and Home on desktop (D-035); flows and the other reference screens are T04 work | NOT IMPLEMENTED (T04) |
-| ADE represented locally | Documented token file and rules | `docs/DESIGN-SYSTEM.md`, D-012 | PASS |
-| Accessibility | axe: no serious or critical finding on every screen, both themes, 360, 768 and 1280 px | `a11y.spec.ts` | PASS (screens of this slice) |
-| Motion tokens and reduced motion | Durations and easing as tokens; reduced motion from the OS or settings | `tokens.css`, `styles.css`, settings | PASS |
-| Full motion system (micro, component, screen transitions) | Each level used and tested | Only micro transitions so far | NOT IMPLEMENTED (T04) |
+| ADE represented locally | Documented token file and rules; the values Figma uses come from the code | `docs/DESIGN-SYSTEM.md`, `docs/design/tokens.json` guarded by `token-export.test.ts` (D-054) | PASS |
+| Accessibility | axe: no serious or critical finding on every screen, both themes, 360, 768 and 1280 px; text over glass measured against what is painted | `a11y.spec.ts`, `design-system.spec.ts` (D-053) | PASS (screens of this slice and the design system) |
+| Motion tokens and reduced motion | Durations and easing as tokens; reduced motion from the OS or settings | `tokens.css`, `motion.ts`, `motion.test.ts`, settings | PASS |
+| Full motion system (micro, component, screen transitions) | Each level used and tested | Micro (press, colour), NOVA and the celebration tokens are in; component and screen transitions arrive with the app shell | NOT IMPLEMENTED (T05) |
 | Arabic first, i18next, logical CSS, verb-first buttons | All strings translated; no left or right properties | `src/i18n/*.json`, `layout.spec.ts`, screenshots | PASS |
 | English left to right works | Same screens in English | `layout.spec.ts`, screenshots | PASS |
-| Design System page with every component | A page in the app | Not built | NOT IMPLEMENTED (T04) |
+| Design System page with every component | A page in the app | `/design-system` (D-051): materials, colour, type, motion, depth, every component and NOVA; `design-system.spec.ts` | PASS |
+
+## V5 art direction (V5 sections 8 to 11, 18, 19, 28)
+
+| Requirement | Acceptance check | Evidence | Status |
+| --- | --- | --- | --- |
+| Palette and semantic accents (Champagne Gold, Warm Coral, Peach, Emerald, Rose, Electric Sky); a warm Day and a deep Twilight | Every accent as a token in both themes; text pairs at 4.5:1 | `tokens.css`, `tokens.test.ts`, D-048 | PASS |
+| Subject worlds and colour roles | Each subject and each meaning names a token | `tokens.css` (`--world-*`, roles), `tokens.test.ts` | PASS |
+| Living Liquid Glass: five grades, legible text, low-cost fallbacks | Blur and translucency in a browser; opaque without `backdrop-filter`, in low performance mode, with more contrast; plain under forced colours; text at 4.5:1 over what is painted | `Surface.test.tsx`, `tokens.test.ts`, `design-system.spec.ts`, D-049 | PASS |
+| Art Direction Engine | Values in code; Figma takes them from a generated file | `tokens.css`, `motion.ts`, `tokens.json`, D-054 | PASS |
+| Motion Engine | 110, 180 and 240 ms with the brief's curve; nothing loops forever; reduced motion; adaptive by device | `motion.ts`, `motion.test.ts`, `apply-settings.test.tsx`, `design-system.spec.ts`, D-050 | PASS |
+| Visual Quality Auditor | Measured checks of what a screen shows | Painted contrast (`visual-quality.ts`, D-053); comparison of screens with Figma is open | NOT VERIFIED (T04, Figma) |
+| Microinteraction System | Press, loading and toggle states, tested | Button press and loading, `Toggle`; `design-system.spec.ts` | NOT VERIFIED (more states with T05) |
+| Emotion Design System | Colour roles and NOVA's states tied to real moments | Roles and NOVA in code; their use in screens comes with T05 onwards | NOT IMPLEMENTED (T05) |
+| Design DNA, Visual Storytelling | Weights of the brief visible in the reference screens | Reference screens are T04 Figma work; screens in code from T05 | NOT IMPLEMENTED (T04, T05) |
+| Spatial Experience, 3D Asset Library | One heavy scene at a time, 2D fallback | Not built | NOT IMPLEMENTED (T06) |
+| Gamification Experience | Calm, honest rewards | Not built | NOT IMPLEMENTED (T12) |
+| Interactive Learning Engine | Labs and simulations | Not built | NOT IMPLEMENTED (T07, T08) |
+| NOVA: thirteen states, reduced motion, hidden in focus mode, no fake celebration | Each state its own face and name; finite movement; still and hidden | `Nova.tsx`, `Nova.test.tsx`, `design-system.spec.ts`, D-052 | PASS (code); the Figma set has 11 states (T04) |
+| Low resources: no heavy effects on a weak device | Low performance mode turns itself on | `motion.ts` (`resolvePerformance`), `apply-settings.test.tsx` | PASS |
+| Figma: foundations, variables, components, NOVA, motion, flows, accessibility, five reference screens in desktop and mobile, Day and Twilight | Node ids and screenshots | Foundations, NOVA (11 states), basic components and Home on desktop exist (D-035) | NOT IMPLEMENTED (T04, in progress) |
 
 ## Screens and flows (spec 29)
 
@@ -110,13 +130,14 @@ Task numbers follow the V5 plan in `docs/BUILD-STATE.json` (D-034). Requirements
 | Settings | `SettingsPage.test.tsx`, `settings-form.test.ts`, `layout.spec.ts`, `a11y.spec.ts` | PASS |
 | Error and recovery | `RouteError.tsx` exists; no test | NOT VERIFIED (T04) |
 | Page not found | `a11y.spec.ts` | PASS |
+| Design system | `design-system.spec.ts` | PASS |
 | M1 to M10 screens | Not built | NOT IMPLEMENTED (T05 to T14) |
 
 ## Performance (spec 16)
 
 | Requirement | Evidence | Status |
 | --- | --- | --- |
-| Initial JS under 200 KB gzip | `npm run size`: 159.8 KB; `docs/PERFORMANCE.md` | PASS |
+| Initial JS under 200 KB gzip | `npm run size`: 162.1 KB; `docs/PERFORMANCE.md` | PASS |
 | Real numbers recorded | `docs/PERFORMANCE.md` | PASS |
 | LCP under 2.5 s, INP under 200 ms, CLS under 0.1 | Not measured | NOT VERIFIED (T15) |
 | Heavy tasks one at a time; memory gate | `scripts/resource_check.py`, `ci_local.sh` runs sequentially | PASS |

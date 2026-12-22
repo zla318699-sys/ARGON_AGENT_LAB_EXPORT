@@ -1,21 +1,44 @@
 /*
- * Aurora Glass semantic tokens (spec 9.4). Components read these through Tailwind utilities
- * (bg-canvas, text-ink, ...) or var(--token); no component hard-codes a colour.
- * Contrast of every text/background pair is measured in src/ds/contrast.test.ts.
+ * ASCEND V5 "Joyful Living Luxury" tokens: the values of the Art Direction Engine (spec sections 8 to 10).
+ * Twilight is the dark theme and the default; Day is the light theme. Components read these through
+ * Tailwind utilities (bg-canvas, text-ink, ...) or var(--token); no component hard-codes a colour.
+ * Every text/background pair is measured in src/ds/contrast.test.ts and src/ds/tokens.test.ts, and the
+ * Figma variables are generated from this file (docs/design/tokens.json, `npm run tokens`).
  */
 
+/* Twilight: deep, calm, lit from behind by indigo, aurora, lavender and a little champagne. */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
+
+  /* Canvas layers, from the recessed well to the raised band. */
+  --canvas-deep: #060918;
   --canvas: #0b1026; /* Midnight */
+  --canvas-raised: #0f1534;
   --ink: #f5f7ff; /* Cloud */
   --ink-muted: #b8c3d9;
-  --glass: rgb(255 255 255 / 0.06);
-  --glass-strong: rgb(255 255 255 / 0.1);
+
+  /*
+   * Living Liquid Glass (spec 9): Clear, Frosted, Satin and Aurora let the page show through and each
+   * has an opaque fallback equal to it over the canvas; the Solid Premium Surface is opaque.
+   */
+  --glass-clear: rgb(255 255 255 / 0.035);
+  --glass-clear-solid: #14182e;
+  --glass: rgb(255 255 255 / 0.06); /* Frosted, the default grade */
+  --glass-solid: #1a1e33;
+  --glass-strong: rgb(255 255 255 / 0.1); /* bars and menus */
+  --glass-strong-solid: #23283c;
+  --glass-satin: rgb(255 255 255 / 0.09);
+  --glass-satin-solid: #21263a;
+  --glass-aurora: rgb(99 102 241 / 0.16);
+  --glass-aurora-solid: #191e46;
+  --surface: #171d40; /* Solid Premium Surface */
   --glass-border: rgb(216 226 240 / 0.16);
-  --glass-highlight: rgb(255 255 255 / 0.14);
-  --glass-solid: #23283c; /* glass-strong composited over Midnight: the opaque fallback (spec 9.5) */
+  --glass-highlight: rgb(255 255 255 / 0.14); /* the lit top edge */
+  --glass-lowlight: rgb(2 4 16 / 0.35); /* the shaded bottom edge that gives glass its thickness */
+  --sheen: rgb(255 255 255 / 0.09); /* the lens highlight that follows the light */
   --control-border: rgb(216 226 240 / 0.42); /* D-023: input boundaries need 3:1 (WCAG 1.4.11) */
+
   --accent: #38d9ce; /* Aurora */
   --accent-ink: #0b1026;
   --accent-soft: rgb(56 217 206 / 0.14);
@@ -29,24 +52,70 @@
   --warning-soft: rgb(252 211 77 / 0.12);
   --info: #bbdfff; /* Ice Blue */
   --info-soft: rgb(187 223 255 / 0.12);
+
+  /*
+   * Semantic accents (spec 8). The fill is for art, tiles and badges and always carries `on-fill` text;
+   * the ink is the same hue made safe for text on the canvas and on every glass grade.
+   */
+  --on-fill: #0b1026;
+  --gold: #e9c67a; /* Champagne Gold */
+  --gold-ink: #f3d58f;
+  --coral: #ff8a70; /* Warm Coral */
+  --coral-ink: #ffad99;
+  --peach: #ffc9a8;
+  --peach-ink: #ffd2b5;
+  --emerald: #34d399;
+  --emerald-ink: #6ee7b7;
+  --rose: #fb7185;
+  --rose-ink: #fda4af;
+  --sky: #38bdf8; /* Electric Sky */
+  --sky-ink: #7dd3fc;
+  --lavender: #a78bfa;
+  --lavender-ink: #c4b5fd;
+  --aurora: #38d9ce;
+  --aurora-ink: #5eead4;
+
+  /* Ambient light: only behind content, never on cards. */
   --glow-1: rgb(99 102 241 / 0.35); /* Indigo */
   --glow-2: rgb(56 217 206 / 0.22); /* Aurora */
   --glow-3: rgb(167 139 250 / 0.22); /* Lavender */
+  --glow-4: rgb(233 198 122 / 0.12); /* Champagne */
+
+  /* Depth (spatial experience): resting, raised and floating, plus the glass default. */
+  --shadow-1: 0 1px 2px rgb(2 4 16 / 0.5), 0 10px 24px -14px rgb(2 4 16 / 0.7);
+  --shadow-2: 0 2px 6px rgb(2 4 16 / 0.45), 0 28px 56px -28px rgb(2 4 16 / 0.8);
+  --shadow-3: 0 4px 12px rgb(2 4 16 / 0.4), 0 48px 96px -40px rgb(1 3 15 / 0.9);
   --shadow-glass: 0 32px 80px -36px rgb(1 3 15 / 0.75);
   --scrim: rgb(5 8 22 / 0.72);
 }
 
+/* Day: bright and warm. Cloud paper, white sheets, a peach and Ice Blue sunrise behind the glass. */
 [data-theme='light'] {
   color-scheme: light;
+
+  --canvas-deep: #e8edfa;
   --canvas: #f5f7ff; /* Cloud */
+  --canvas-raised: #fafbff;
   --ink: #0b1026; /* Midnight */
   --ink-muted: #475069;
+
+  --glass-clear: rgb(255 255 255 / 0.36);
+  --glass-clear-solid: #f9faff;
   --glass: rgb(255 255 255 / 0.62);
+  --glass-solid: #fbfcff;
   --glass-strong: rgb(255 255 255 / 0.82);
+  --glass-strong-solid: #fdfeff;
+  --glass-satin: rgb(255 255 255 / 0.78);
+  --glass-satin-solid: #fdfdff;
+  --glass-aurora: rgb(238 242 255 / 0.72);
+  --glass-aurora-solid: #f0f3ff;
+  --surface: #ffffff;
   --glass-border: rgb(11 16 38 / 0.1);
   --glass-highlight: rgb(255 255 255 / 0.9);
-  --glass-solid: #ffffff;
+  --glass-lowlight: rgb(49 46 129 / 0.08);
+  --sheen: rgb(255 255 255 / 0.7);
   --control-border: rgb(11 16 38 / 0.5);
+
   --accent: #4f46e5; /* Indigo Strong */
   --accent-ink: #ffffff;
   --accent-soft: rgb(99 102 241 / 0.12);
@@ -60,20 +129,71 @@
   --warning-soft: rgb(181 71 8 / 0.08);
   --info: #175cd3;
   --info-soft: rgb(23 92 211 / 0.08);
+
+  /* The fills stay the same in both themes so each subject keeps its colour; the inks deepen. */
+  --gold-ink: #7a4a00;
+  --coral-ink: #a8321a;
+  --peach-ink: #933a14;
+  --emerald-ink: #06664a;
+  --rose-ink: #b0123a;
+  --sky-ink: #075985;
+  --lavender-ink: #6d28d9;
+  --aurora-ink: #0b5f58;
+
   --glow-1: rgb(187 223 255 / 0.9); /* Ice Blue */
   --glow-2: rgb(56 217 206 / 0.18);
   --glow-3: rgb(167 139 250 / 0.2);
+  --glow-4: rgb(255 201 168 / 0.45); /* Peach sunrise */
+
+  /* Day shadows are tinted with indigo, never neutral grey. */
+  --shadow-1: 0 1px 2px rgb(49 46 129 / 0.08), 0 10px 24px -16px rgb(49 46 129 / 0.22);
+  --shadow-2: 0 2px 6px rgb(49 46 129 / 0.07), 0 28px 56px -30px rgb(49 46 129 / 0.3);
+  --shadow-3: 0 4px 12px rgb(49 46 129 / 0.08), 0 48px 96px -44px rgb(49 46 129 / 0.38);
   --shadow-glass: 0 28px 64px -36px rgb(11 16 38 / 0.28);
   --scrim: rgb(11 16 38 / 0.4);
 }
 
 :root {
-  /* Motion (spec 10) */
+  /* Subject worlds (spec 13): each world has its own colour inside the one identity. */
+  --world-switching: var(--sky);
+  --world-switching-ink: var(--sky-ink);
+  --world-processors: var(--coral);
+  --world-processors-ink: var(--coral-ink);
+  --world-services: var(--emerald);
+  --world-services-ink: var(--emerald-ink);
+  --world-databases: var(--lavender);
+  --world-databases-ink: var(--lavender-ink);
+  --world-vb: var(--rose);
+  --world-vb-ink: var(--rose-ink);
+  --world-windows: var(--aurora);
+  --world-windows-ink: var(--aurora-ink);
+  --world-reports: var(--gold);
+  --world-reports-ink: var(--gold-ink);
+
+  /* Emotional roles (spec 10, Emotion Design System): what a colour means, not what it looks like. */
+  --reward: var(--gold); /* achievements and mastery milestones */
+  --reward-ink: var(--gold-ink);
+  --energy: var(--coral); /* due now, momentum */
+  --energy-ink: var(--coral-ink);
+  --warmth: var(--peach); /* encouragement */
+  --warmth-ink: var(--peach-ink);
+  --growth: var(--emerald); /* a correct answer, a mastered concept */
+  --growth-ink: var(--emerald-ink);
+  --attention: var(--rose); /* worth another look: gentler than danger */
+  --attention-ink: var(--rose-ink);
+  --signal: var(--sky); /* live data in a simulation */
+  --signal-ink: var(--sky-ink);
+
+  /* Motion (spec 19): three base durations; longer ones only for simulations and celebrations. */
   --duration-micro: 110ms;
   --duration-component: 180ms;
   --duration-screen: 240ms;
+  --duration-celebrate: 640ms;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Glass material (spec 9.5) */
+  --ease-emphasis: cubic-bezier(0.34, 1.36, 0.64, 1); /* a small overshoot for a pop, never a bounce */
+  --ease-in-out: cubic-bezier(0.37, 0, 0.63, 1); /* breathing and floating */
+
+  /* Glass material (spec 9) */
   --blur-glass: blur(22px) saturate(140%);
 }
 
@@ -83,10 +203,12 @@
     --duration-micro: 0ms;
     --duration-component: 90ms;
     --duration-screen: 90ms;
+    --duration-celebrate: 90ms;
   }
 }
 :root[data-motion='reduce'] {
   --duration-micro: 0ms;
   --duration-component: 90ms;
   --duration-screen: 90ms;
+  --duration-celebrate: 90ms;
 }

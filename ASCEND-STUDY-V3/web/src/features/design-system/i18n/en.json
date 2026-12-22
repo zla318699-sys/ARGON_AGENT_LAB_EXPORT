@@ -1,0 +1,136 @@
+{
+  "designSystem": {
+    "title": "Design system",
+    "lead": "ASCEND's materials, colours, motion and NOVA, as the app itself builds them.",
+    "theme": "Theme",
+    "twilight": "Twilight",
+    "day": "Day",
+    "materials": "Living Liquid Glass",
+    "materialsLead": "Five grades, from clearest to most solid. Each translucent grade turns opaque in low performance mode or when more contrast is asked for.",
+    "grades": {
+      "clear": {
+        "name": "Clear",
+        "use": "Chips over art and scenes, never long text."
+      },
+      "frosted": {
+        "name": "Frosted",
+        "use": "The usual card on every screen."
+      },
+      "satin": {
+        "name": "Satin",
+        "use": "Reading surfaces: lessons and questions."
+      },
+      "aurora": {
+        "name": "Aurora",
+        "use": "The one featured item of a screen."
+      },
+      "solid": {
+        "name": "Solid premium",
+        "use": "Dense content, and anything over moving content."
+      }
+    },
+    "colour": "Colour",
+    "colourLead": "Every colour has a role. Fills are for art, tiles and badges; inks are for text.",
+    "fill": "Fill",
+    "ink": "Ink",
+    "accents": {
+      "gold": "Champagne gold",
+      "coral": "Warm coral",
+      "peach": "Peach",
+      "emerald": "Emerald",
+      "rose": "Rose",
+      "sky": "Electric sky",
+      "lavender": "Lavender",
+      "aurora": "Aurora"
+    },
+    "worlds": "Subject worlds",
+    "worldsLead": "Each subject has its own colour inside the one identity.",
+    "worldNames": {
+      "switching": "Switching",
+      "processors": "Processors",
+      "services": "Computer services",
+      "databases": "Databases",
+      "vb": "Visual Basic",
+      "windows": "Windows systems",
+      "reports": "Technical reports"
+    },
+    "roles": "What a colour means",
+    "roleNames": {
+      "reward": "Reward: a real achievement",
+      "energy": "Energy: due now",
+      "warmth": "Warmth: encouragement",
+      "growth": "Growth: a correct answer",
+      "attention": "Attention: worth another look",
+      "signal": "Signal: live data in a simulation"
+    },
+    "type": "Type",
+    "typeLead": "One family, IBM Plex Sans Arabic, for Arabic and English.",
+    "typeSample": "Review the MAC table in chapter 3 before 9:30.",
+    "motion": "Motion",
+    "motionLead": "Three base durations; longer ones only for simulations and celebrations. All of it stops when motion is reduced.",
+    "durations": {
+      "micro": "Instant answer: press and colour",
+      "component": "Open and close",
+      "screen": "Moving between screens",
+      "celebrate": "Celebrating a real achievement"
+    },
+    "easing": "Easing: arrives fast, settles gently",
+    "press": "Try a press",
+    "depth": "Depth",
+    "depthLevels": {
+      "rest": "Resting",
+      "raised": "Raised",
+      "float": "Floating"
+    },
+    "nova": "NOVA",
+    "novaLead": "Thirteen states, each with its own face and a real moment in the app. She moves a few times, then rests.",
+    "novaCaptions": {
+      "welcome": "Welcome",
+      "idle": "Idle",
+      "thinking": "Thinking",
+      "explaining": "Explaining",
+      "encouraging": "Encouraging",
+      "hinting": "Hint",
+      "correct": "Correct",
+      "incorrect": "Another look",
+      "achievement": "Achievement",
+      "celebration": "Celebration",
+      "focus": "Focus",
+      "simulation": "Simulation guide",
+      "revision": "Revision reminder"
+    },
+    "components": "Components",
+    "componentsLead": "Every component as the app shows it, with its states.",
+    "buttons": "Buttons",
+    "save": "Save changes",
+    "open": "Open lesson",
+    "skip": "Skip for now",
+    "delete": "Delete note",
+    "saving": "Saving",
+    "unavailable": "Not available yet",
+    "notifications": "Notifications",
+    "fields": "Fields",
+    "groupName": "Group name",
+    "groupHint": "Shown to your classmates in the group.",
+    "email": "Email",
+    "emailError": "Enter a full email address, like name@example.com",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "subject": "Subject",
+    "choices": "Choices",
+    "view": "View",
+    "list": "List",
+    "grid": "Grid",
+    "reminders": "Review reminders",
+    "remindersHint": "One quiet reminder a day.",
+    "banners": "Messages on the page",
+    "bannerInfo": "A new Databases lesson is available.",
+    "bannerSuccess": "Your settings are saved.",
+    "bannerWarning": "Your review is due in an hour.",
+    "bannerDanger": "The note could not be saved. Try again.",
+    "drawings": "Brand drawings",
+    "ladder": "The review ladder: each review is a step up.",
+    "mark": "The ASCEND mark; it does not mirror with the reading direction."
+  }
+}

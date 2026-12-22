@@ -30,8 +30,12 @@ All screens use synthetic demo data from the seed (two demo institutes). They we
 | Institute chooser, phone, dark | `institute-chooser-ar-dark-375.jpg` | For an account in two institutes |
 | Account menu, phone, dark | `account-menu-ar-dark-375.jpg` | Theme, language and sign-out without leaving the page |
 | Session ended, phone, dark | `session-ended-ar-dark-375.jpg` | Why the user was signed out, and one way back |
+| Design system, desktop, Day | `design-system-ar-light-1440.jpg` | The five glass grades over subject lights, colour, type, motion, every component and NOVA's thirteen states |
+| Design system, phone, Twilight | `design-system-ar-dark-375.jpg` | The same page in one column |
 
-To recapture all 24 images (six screens, each in four combinations of language, width and theme), start the test database as `docs/TESTING.md` describes, then run `ASCEND_E2E_SCREENSHOTS=1 npm run e2e -- --project=screens` in `web/`. The images land in `web/test-results/screens/`, which the next browser run clears.
+The design-system captures are saved at 1x because the page is very long; the rest are 2x. Recaptured at the T04 code checkpoint with the V5 tokens and glass.
+
+To recapture all 32 images (eight screens, each in four combinations of language, width and theme), start the test database as `docs/TESTING.md` describes, then run `ASCEND_E2E_SCREENSHOTS=1 npm run e2e -- --project=screens` in `web/`. The images land in `web/test-results/screens/`, which the next browser run clears.
 
 ## What changed in this review pass
 

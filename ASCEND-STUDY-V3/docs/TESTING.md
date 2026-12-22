@@ -70,7 +70,7 @@ Pytest runs quietly (`-q` is in the project settings): a dot per test, failures 
 | Types | `npm run typecheck` |
 | Lint (no warnings allowed) | `npm run lint` |
 | Format | `npm run format:check` |
-| Unit and component tests (Vitest, jsdom), including token contrast | `npm test` |
+| Unit and component tests (Vitest, jsdom), including token contrast, motion, NOVA and the token export | `npm test` |
 | API contract is current (OpenAPI file and generated types) | `npm run api:contract -- --check` |
 | Production build | `npm run build` |
 | Known vulnerabilities | `npm audit` |
@@ -105,6 +105,7 @@ Projects: `setup` signs in each demo account once; `desktop` (Chromium at 1280 Ã
 | `a11y.spec.ts` | axe on every screen of the slice: both themes, 360, 768 and 1280 px, no serious or critical findings |
 | `layout.spec.ts` | Layout that jsdom cannot measure: no sideways scrolling at 360 px in Arabic and English, compact review rows, one solid accent, switch direction, the plan card's height, the institute name shown once |
 | `pwa.spec.ts` | The manifest describes an installable Arabic app with regular and maskable icons; offline, the app opens from the cache (fonts included, no `/api/` entry), says it is offline, and recovers when the network returns |
+| `design-system.spec.ts` | On `/design-system`: the five glass grades blur and show through, and turn opaque in low performance mode, with more contrast and under forced colours; NOVA's thirteen states have their own names, move a set number of times and keep still under reduced motion; axe in both themes at 360 and 1280 px; every line of text at 4.5:1 over what is actually painted, measured by the Visual Quality Auditor (`visual-quality.ts`), which must also catch planted unreadable text; a loading button comes back |
 | `screens.spec.ts` | Review screenshots, see `docs/design/DESIGN-DIRECTION.md` |
 
 A skipped test is not a pass. `forbidOnly` fails the run if a focused `test.only` is left in, `retries: 0` means a flaky test fails instead of passing on a second try, and skipped tests are reported as skipped.

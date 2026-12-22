@@ -28,6 +28,8 @@
   --text-display--line-height: 1.3;
   --text-display-lg: 3.052rem;
   --text-display-lg--line-height: 1.25;
+  --text-display-xl: 3.815rem;
+  --text-display-xl--line-height: 1.2;
 
   --radius-control: 14px;
   --radius-glass: 24px;
@@ -59,25 +61,200 @@
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --color-scrim: var(--scrim);
+  --color-canvas-deep: var(--canvas-deep);
+  --color-canvas-raised: var(--canvas-raised);
+  --color-surface: var(--surface);
+  --color-on-fill: var(--on-fill);
+  --color-glass-clear: var(--glass-clear);
+  --color-glass-satin: var(--glass-satin);
+  --color-glass-aurora: var(--glass-aurora);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-coral: var(--coral);
+  --color-coral-ink: var(--coral-ink);
+  --color-peach: var(--peach);
+  --color-peach-ink: var(--peach-ink);
+  --color-emerald: var(--emerald);
+  --color-emerald-ink: var(--emerald-ink);
+  --color-rose: var(--rose);
+  --color-rose-ink: var(--rose-ink);
+  --color-sky: var(--sky);
+  --color-sky-ink: var(--sky-ink);
+  --color-lavender: var(--lavender);
+  --color-lavender-ink: var(--lavender-ink);
+  --color-aurora: var(--aurora);
+  --color-aurora-ink: var(--aurora-ink);
+  --color-reward: var(--reward);
+  --color-reward-ink: var(--reward-ink);
+  --color-energy: var(--energy);
+  --color-energy-ink: var(--energy-ink);
+  --color-warmth: var(--warmth);
+  --color-warmth-ink: var(--warmth-ink);
+  --color-growth: var(--growth);
+  --color-growth-ink: var(--growth-ink);
+  --color-attention: var(--attention);
+  --color-attention-ink: var(--attention-ink);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --shadow-rest: var(--shadow-1);
+  --shadow-raised: var(--shadow-2);
+  --shadow-float: var(--shadow-3);
   --color-transparent: transparent;
   --color-current: currentColor;
 }
 
-/* The one material of the app (spec 9.5): glass, 24px, 1px top highlight, soft large shadow. */
-@utility glass {
-  background-color: var(--glass);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-glass);
-  box-shadow:
-    inset 0 1px 0 0 var(--glass-highlight),
-    var(--shadow-glass);
-  -webkit-backdrop-filter: var(--blur-glass);
-  backdrop-filter: var(--blur-glass);
+/*
+ * Living Liquid Glass (spec 9). The four translucent grades share one optic: a fill that lets the page
+ * show through, a lit top edge and a shaded bottom edge that give the pane its thickness, a soft
+ * shadow, and a blur that also saturates what is behind it (a cheap stand-in for refraction). Satin
+ * adds a lens sheen and Aurora a lit aurora edge. Each grade drops to its opaque fallback when the
+ * browser cannot blur, in low performance mode, and when the student asks for less transparency or
+ * more contrast. In a components layer, so a utility (`fixed`, `rounded-control`, ...) always wins.
+ */
+@layer components {
+  .glass,
+  .glass-clear,
+  .glass-satin,
+  .glass-aurora {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--lg-fill);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-glass);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-highlight),
+      inset 0 -1px 0 0 var(--glass-lowlight),
+      var(--lg-shadow, var(--shadow-glass));
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+  }
+  .glass {
+    --lg-fill: var(--glass);
+    --lg-solid: var(--glass-solid);
+    --lg-blur: var(--blur-glass);
+  }
+  .glass-clear {
+    --lg-fill: var(--glass-clear);
+    --lg-solid: var(--glass-clear-solid);
+    --lg-blur: blur(12px) saturate(160%) brightness(1.04);
+    --lg-shadow: var(--shadow-1);
+  }
+  .glass-satin {
+    --lg-fill: var(--glass-satin);
+    --lg-solid: var(--glass-satin-solid);
+    --lg-blur: blur(28px) saturate(130%);
+  }
+  .glass-aurora {
+    --lg-fill: var(--glass-aurora);
+    --lg-solid: var(--glass-aurora-solid);
+    --lg-blur: blur(24px) saturate(150%);
+    --lg-shadow: var(--shadow-3);
+  }
+
+  /* The lens sheen: a soft highlight from the top corner where reading starts (or where the pointer is). */
+  .glass-satin,
+  .glass-aurora {
+    --sheen-x: 14%;
+    --sheen-y: -12%;
+  }
+  [dir='rtl'] :is(.glass-satin, .glass-aurora) {
+    --sheen-x: 86%;
+  }
+  .glass-satin::after,
+  .glass-aurora::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(120% 72% at var(--sheen-x) var(--sheen-y), var(--sheen), transparent 62%);
+  }
+
+  /* The aurora edge: a 1 px ring lit from aurora through lavender to indigo. */
+  .glass-aurora::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    padding: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(135deg, var(--aurora), var(--lavender) 48%, rgb(99 102 241 / 0.55));
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+  [dir='rtl'] .glass-aurora::before {
+    background: linear-gradient(225deg, var(--aurora), var(--lavender) 48%, rgb(99 102 241 / 0.55));
+  }
+
+  /* Solid Premium Surface: opaque, for dense content and anything over moving content. */
+  .surface-solid {
+    position: relative;
+    background-color: var(--surface);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-glass);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-highlight),
+      var(--lg-shadow, var(--shadow-2));
+  }
+
+  /* Fallbacks. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    background-color: var(--glass-solid);
+    .glass,
+    .glass-clear,
+    .glass-satin,
+    .glass-aurora {
+      background-color: var(--lg-solid);
+    }
+  }
+  [data-perf='low'] :is(.glass, .glass-clear, .glass-satin, .glass-aurora) {
+    background-color: var(--lg-solid);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .glass,
+    .glass-clear,
+    .glass-satin,
+    .glass-aurora {
+      background-color: var(--lg-solid);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  @media (prefers-contrast: more) {
+    .glass,
+    .glass-clear,
+    .glass-satin,
+    .glass-aurora {
+      background-color: var(--lg-solid);
+      border-color: var(--control-border);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .surface-solid {
+      border-color: var(--control-border);
+    }
+  }
+  @media (forced-colors: active) {
+    .glass,
+    .glass-clear,
+    .glass-satin,
+    .glass-aurora,
+    .surface-solid {
+      border: 1px solid CanvasText;
+    }
+    :is(.glass, .glass-clear, .glass-satin, .glass-aurora, .surface-solid)::before,
+    :is(.glass, .glass-clear, .glass-satin, .glass-aurora, .surface-solid)::after {
+      display: none;
+    }
   }
 }
 
+/* Bars: the stronger fill, border and highlight without a radius of their own. */
 @utility glass-bar {
   background-color: var(--glass-strong);
   border: 1px solid var(--glass-border);
@@ -85,7 +262,15 @@
   -webkit-backdrop-filter: var(--blur-glass);
   backdrop-filter: var(--blur-glass);
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    background-color: var(--glass-solid);
+    background-color: var(--glass-strong-solid);
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background-color: var(--glass-strong-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  [data-perf='low'] & {
+    background-color: var(--glass-strong-solid);
   }
 }
 
@@ -157,8 +342,9 @@
 }
 
 /*
- * Aurora light (spec 9.4): static radial gradients behind everything, never on cards.
- * One horizon of light at the top, a quieter echo low on the opposite side.
+ * Ambient light (spec 8 and 9): static gradients behind everything, never on cards. Indigo and aurora
+ * at the top, a warm band between them (champagne at twilight, a peach sunrise by day), lavender low
+ * on the opposite side, over a sheet that is a little lighter at the top. Mirrors with the direction.
  */
 .aurora-backdrop {
   position: fixed;
@@ -168,13 +354,17 @@
   background:
     radial-gradient(60rem 26rem at 78% -8%, var(--glow-1), transparent 70%),
     radial-gradient(34rem 18rem at 22% -4%, var(--glow-2), transparent 72%),
-    radial-gradient(40rem 22rem at 8% 108%, var(--glow-3), transparent 70%);
+    radial-gradient(30rem 20rem at 52% -14%, var(--glow-4), transparent 70%),
+    radial-gradient(40rem 22rem at 8% 108%, var(--glow-3), transparent 70%),
+    linear-gradient(180deg, var(--canvas-raised), var(--canvas) 40rem);
 }
 [dir='rtl'] .aurora-backdrop {
   background:
     radial-gradient(60rem 26rem at 22% -8%, var(--glow-1), transparent 70%),
     radial-gradient(34rem 18rem at 78% -4%, var(--glow-2), transparent 72%),
-    radial-gradient(40rem 22rem at 92% 108%, var(--glow-3), transparent 70%);
+    radial-gradient(30rem 20rem at 48% -14%, var(--glow-4), transparent 70%),
+    radial-gradient(40rem 22rem at 92% 108%, var(--glow-3), transparent 70%),
+    linear-gradient(180deg, var(--canvas-raised), var(--canvas) 40rem);
 }
 [data-perf='low'] .aurora-backdrop {
   display: none;

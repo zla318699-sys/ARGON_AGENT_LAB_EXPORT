@@ -88,6 +88,7 @@ const SCREENS: { name: string; path: string; signedIn: boolean }[] = [
   { name: 'home', path: '/', signedIn: true },
   { name: 'settings', path: '/settings', signedIn: true },
   { name: 'session-ended', path: '/session-expired', signedIn: false },
+  { name: 'design-system', path: '/design-system', signedIn: false },
 ];
 
 for (const screen of SCREENS) {

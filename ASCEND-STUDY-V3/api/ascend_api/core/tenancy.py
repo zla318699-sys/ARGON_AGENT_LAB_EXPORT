@@ -3,8 +3,11 @@
 Every /api/v1 route declares exactly one of:
   - Depends(public)            no session needed
   - Depends(session_only)      any signed-in user, tenant not required
-  - Depends(require(P.X))      signed in, tenant selected, role grants permission X
+  - Depends(require(P.X))      signed in, password not pending a change, tenant selected, role grants X
 tests/test_rbac_matrix.py fails for a route that declares none.
+
+A session whose password an administrator set (password_change_required) can only read itself, change
+the password and sign out (SEC-003); the database refuses it a tenant as well.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ from ascend_api.core.config import IPNetwork, Settings
 from ascend_api.core.db import Database
 from ascend_api.core.errors import AppError
 from ascend_api.core.permissions import PUBLIC, ROLE_PERMISSIONS, SESSION, Permission
+from ascend_api.core.security import hash_token
 from ascend_api.core.sessions import SessionStore
 
 MAX_TOKEN_LENGTH: Final = 128
@@ -40,6 +44,7 @@ class RequestContext:
     display_name: str
     locale: str
     token: str
+    password_change_required: bool = False
 
     @property
     def permissions(self) -> frozenset[Permission]:
@@ -150,16 +155,19 @@ def get_context(request: Request) -> RequestContext:
         display_name=resolved.display_name or "",
         locale=resolved.locale or "ar",
         token=token,
+        password_change_required=resolved.password_change_required,
     )
 
 
 class Require:
-    """Dependency: signed in, a tenant selected, and the role grants the permission."""
+    """Dependency: signed in, no password change pending, a tenant selected, and the role grants the permission."""
 
     def __init__(self, permission: Permission) -> None:
         self.__ascend_permission__ = permission
 
     def __call__(self, ctx: RequestContext = Depends(get_context)) -> RequestContext:
+        if ctx.password_change_required:
+            raise AppError("password_change_required", 403)
         if ctx.tenant_id is None or ctx.role is None:
             raise AppError("tenant_required", 409)
         if self.__ascend_permission__ not in ctx.permissions:
@@ -192,12 +200,14 @@ SessionContext = Annotated[RequestContext, Depends(session_only)]
 
 
 def tenant_db(request: Request, ctx: RequestContext = Depends(get_context)) -> Iterator[Session]:
-    """A session whose every transaction carries this request's tenant and user for row-level security.
+    """A session whose every transaction acts for this request's signed-in session under row-level security.
 
-    Declared with scope="function" so the commit happens before the response is sent.
+    The database derives tenant, user and role from the live session itself (core/db.py), so nothing the
+    API passes can widen what the caller sees. Declared with scope="function" so the commit happens before
+    the response is sent.
     """
     db: Database = request.app.state.db
-    session = db.scoped(ctx.tenant_id, ctx.user_id)
+    session = db.scoped(hash_token(ctx.token))
     try:
         yield session
         session.commit()

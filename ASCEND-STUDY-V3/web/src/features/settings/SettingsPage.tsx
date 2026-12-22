@@ -26,6 +26,14 @@ import {
   TextField,
   Toggle,
 } from '@/ds';
+import {
+  type NewPasswordProblem,
+  newPasswordProblem,
+  PASSWORD_MAX,
+  PASSWORD_MIN,
+  PROBLEM_MESSAGES,
+  rejectedNewPassword,
+} from '@/features/auth/password-rules';
 import { DEFAULT_REVIEW_SCHEDULE, type IntervalUnit } from '@/features/home/day-plan';
 import { isolate } from '@/lib/text';
 import { InstallCard } from '@/pwa/InstallCard';
@@ -43,7 +51,6 @@ import {
 } from './settings-form';
 
 const NAME_MAX = 120;
-const PASSWORD_MIN = 12;
 const UNITS: readonly { value: IntervalUnit; key: string }[] = [
   { value: 'd', key: 'settings.unitDays' },
   { value: 'w', key: 'settings.unitWeeks' },
@@ -479,6 +486,9 @@ function PasswordForm({ email }: { email: string }) {
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<{ current?: string; next?: string }>({});
 
+  const problemText = (problem: NewPasswordProblem) =>
+    t(PROBLEM_MESSAGES[problem], { min: PASSWORD_MIN, max: PASSWORD_MAX });
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -486,7 +496,8 @@ function PasswordForm({ email }: { email: string }) {
     const next = String(form.get('new_password') ?? '');
     const found: { current?: string; next?: string } = {};
     if (!current) found.current = t('auth.passwordRequired');
-    if ([...next].length < PASSWORD_MIN) found.next = t('settings.passwordTooShort', { min: PASSWORD_MIN });
+    const problem = newPasswordProblem({ current, next, email });
+    if (problem) found.next = problemText(problem);
     setErrors(found);
     if (found.current || found.next) return;
     change.mutate(
@@ -497,19 +508,18 @@ function PasswordForm({ email }: { email: string }) {
           toast.success(t('settings.passwordChanged'));
         },
         onError: (error) => {
-          if (error instanceof ApiError && error.code === 'invalid_credentials') {
+          const rejected = rejectedNewPassword(error);
+          if (rejected) setErrors({ next: problemText(rejected) });
+          else if (error instanceof ApiError && error.code === 'invalid_credentials')
             setErrors({ current: t('settings.currentPasswordWrong') });
-          } else if (error instanceof ApiError && error.code === 'validation_error') {
-            setErrors({ next: t('settings.passwordTooWeak') });
-          }
         },
       },
     );
   }
 
   const handled =
-    change.error instanceof ApiError &&
-    ['invalid_credentials', 'validation_error'].includes(change.error.code);
+    rejectedNewPassword(change.error) !== null ||
+    (change.error instanceof ApiError && change.error.code === 'invalid_credentials');
 
   return (
     <form ref={formRef} noValidate onSubmit={submit} className="flex flex-col gap-5">

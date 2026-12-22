@@ -5,7 +5,9 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from tests.conftest import TEST_PASSWORD, Api, World
+import pytest
+
+from tests.conftest import TEMPORARY_PASSWORD, Api, World
 
 
 def new_member(api: Api, role: str, email: str | None = None) -> Any:
@@ -15,7 +17,7 @@ def new_member(api: Api, role: str, email: str | None = None) -> Any:
             "email": email or f"new.{uuid.uuid4().hex[:8]}@example.test",
             "display_name": "عضو جديد",
             "role": role,
-            "temporary_password": "temporary-pass-123",
+            "temporary_password": TEMPORARY_PASSWORD,
         },
     )
 
@@ -27,7 +29,7 @@ def test_owner_creates_a_student_who_can_then_sign_in(api: Api, world: World, ap
     assert created.status_code == 201
     assert created.json()["role"] == "student" and created.json()["email"] == email
     newcomer = Api(app)
-    assert newcomer.login(email, "temporary-pass-123").status_code == 200
+    assert newcomer.login(email, TEMPORARY_PASSWORD).status_code == 200
 
 
 def test_institution_admin_cannot_create_or_promote_owners(api: Api, world: World) -> None:
@@ -67,12 +69,22 @@ def test_member_from_another_tenant_cannot_be_patched(api: Api, world: World) ->
     assert response.status_code == 404
 
 
-def test_existing_email_from_other_tenant_is_refused_generically(api: Api, world: World) -> None:
+def test_an_email_from_another_tenant_never_names_that_tenant(api: Api, world: World) -> None:
     api.login(world.a.members["owner"].email)
     response = new_member(api, "student", world.b.members["student"].email)
-    assert response.status_code == 409
-    assert response.json()["error"]["code"] == "email_unavailable"
-    assert world.b.slug not in response.text
+    assert world.b.slug not in response.text and str(world.b.tenant_id) not in response.text
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="SEC-007 open: 409 for an address with an account elsewhere tells it apart from a new one. "
+    "The invitation flow (build task T13) answers every address the same way.",
+)
+def test_adding_an_address_answers_the_same_whether_or_not_it_has_an_account(api: Api, world: World) -> None:
+    api.login(world.a.members["owner"].email)
+    fresh = new_member(api, "student")
+    known = new_member(api, "student", world.b.members["student"].email)
+    assert known.status_code == fresh.status_code
 
 
 def test_member_changes_are_audited(api: Api, world: World) -> None:
@@ -147,4 +159,4 @@ def test_display_name_update_on_profile(api: Api, world: World) -> None:
     response = api.patch("/api/v1/me/profile", {"display_name": "طالب مجتهد", "locale": "en"})
     assert response.status_code == 200
     assert api.get("/api/v1/auth/session").json()["user"]["display_name"] == "طالب مجتهد"
-    assert TEST_PASSWORD not in response.text
+    assert set(response.json()) == {"id", "email", "display_name", "locale"}  # nothing else about the account

@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-21",
+  "updated_at": "2026-12-22",
   "status_vocabulary": ["INSTALLED", "DISCOVERED", "AVAILABLE", "VERIFIED", "INVOKED", "APPLIED", "VALIDATED", "BLOCKED", "DEFERRED", "QUARANTINED", "NOT_APPLICABLE", "NOT_FOUND"],
   "notes": "Skills are inventoried from disk by scripts/inventory_tools.py (skills-inventory.json). MCP servers and agents are recorded as observed in this session: being listed is AVAILABLE, a successful call is VERIFIED, use on a task is INVOKED/APPLIED with a TOOL-USAGE-LOG entry.",
   "mcp_servers": [
@@ -14,7 +14,7 @@
     {"name": "tldraw MCP", "spec": "20.2", "mandatory": false, "status": "AVAILABLE", "evidence": "mcp__tldraw__exec / search listed"},
     {"name": "SkillSpector", "spec": "20.2", "mandatory": true, "status": "AVAILABLE", "evidence": "mcp__skillspector__scan_skill listed"},
     {"name": "Figma MCP (project entry mcp.figma.com)", "spec": "20.2", "mandatory": true, "status": "BLOCKED", "evidence": "session start: figma (ERR_PROXY_TUNNEL) 403"},
-    {"name": "Figma connector (claude.ai)", "spec": "20.2", "mandatory": false, "status": "AVAILABLE", "evidence": "mcp__Figma__* deferred tools listed; not yet called"},
+    {"name": "Figma connector (claude.ai)", "spec": "20.2", "mandatory": false, "status": "VERIFIED", "evidence": "whoami, create_session and get_metadata on the V5 file succeeded (TOOL-USAGE-LOG, T04; D-035)"},
     {"name": "Blender MCP", "spec": "20.2", "mandatory": false, "status": "DEFERRED", "evidence": "spec defers it for device resources"},
     {"name": "Firecrawl", "spec": "20.2", "mandatory": false, "status": "NOT_APPLICABLE", "evidence": "references only; no web research needed for the build"}
   ],
@@ -32,9 +32,9 @@
     {"name": "docker + compose", "status": "VERIFIED", "evidence": "dockerd started in container; docker pull postgres:17 ok; Docker Compose v5.7.1"},
     {"name": "python 3.13", "status": "VERIFIED", "evidence": "Python 3.13.18"},
     {"name": "node 22 / npm", "status": "VERIFIED", "evidence": "v22.23.5 / 10.9.9"},
-    {"name": "gitleaks", "status": "PENDING_INSTALL"},
+    {"name": "gitleaks", "status": "VALIDATED", "evidence": "v8.30.1 (MIT) built from source with go install through proxy.golang.org and sum.golang.org into the git-ignored .tools/bin; scripts/secret_scan.sh refuses a binary whose module hash is not the pinned h1:PmEvCfVI7ti9dV3s5aMZUY7sS2GxRvG3yzih7E+cS3w=; scans the V3 history and the working tree; a planted token failed the scan"},
     {"name": "semgrep", "status": "PENDING_INSTALL"},
     {"name": "osv-scanner", "status": "PENDING_INSTALL"},
-    {"name": "bandit / pip-audit / ruff / mypy", "status": "PENDING_INSTALL"}
+    {"name": "bandit / pip-audit / ruff / mypy", "status": "VALIDATED", "evidence": "bandit 1.9.4, pip-audit 2.10.1, ruff 0.17.8, mypy 2.5.0 in .venv; run by scripts/ci_local.sh at every checkpoint since T03"}
   ]
 }

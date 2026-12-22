@@ -19,7 +19,16 @@ from sqlalchemy.exc import DataError
 
 from ascend_api.core.tenancy import client_ip, public
 from ascend_api.main import create_app
-from tests.conftest import ORIGIN, PRODUCTION_HOST, Api, TestDatabase, World, make_settings, production_settings
+from tests.conftest import (
+    ORIGIN,
+    PRODUCTION_HOST,
+    TEMPORARY_PASSWORD,
+    Api,
+    TestDatabase,
+    World,
+    make_settings,
+    production_settings,
+)
 
 
 def assert_api_headers(headers: Any) -> None:
@@ -255,7 +264,7 @@ def test_control_characters_in_a_display_name_are_a_validation_error(api: Api, w
             "email": f"ctl.{uuid.uuid4().hex[:8]}@example.test",
             "display_name": name,
             "role": "student",
-            "temporary_password": "temporary-pass-123",
+            "temporary_password": TEMPORARY_PASSWORD,
         },
     )
     assert response.status_code == 422

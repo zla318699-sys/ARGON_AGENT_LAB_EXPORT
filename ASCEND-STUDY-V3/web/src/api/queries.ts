@@ -108,6 +108,22 @@ export function useUpdateProfile() {
   });
 }
 
+/**
+ * Replaces a password an administrator set. The server ends every session of the account and opens a
+ * new one here (with the institute already chosen when there is only one), so read that back and
+ * start the cache over for it.
+ */
+export function useReplaceTemporaryPassword() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { current_password: string; new_password: string }) => {
+      await unwrap(api.POST('/api/v1/auth/password', { body }));
+      return unwrap(api.GET('/api/v1/auth/session'));
+    },
+    onSuccess: (session) => resetFor(client, session),
+  });
+}
+
 export function useChangePassword() {
   const client = useQueryClient();
   return useMutation({

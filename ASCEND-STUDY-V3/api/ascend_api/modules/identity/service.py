@@ -35,6 +35,7 @@ from ascend_api.modules.identity.schemas import (
 )
 
 MANAGERS = frozenset({Role.OWNER, Role.INSTITUTION_ADMIN})
+CHECK_VIOLATION = "23514"
 
 
 # --- tenant ------------------------------------------------------------------------------
@@ -135,13 +136,8 @@ def update_member(db: Session, ctx: RequestContext, membership_id: uuid.UUID, da
     new_status = data.status or membership.status
     if new_role == membership.role and new_status == membership.status:
         return _member_out(membership, _user(db, membership.user_id))
-    stops_being_owner = membership.role == Role.OWNER and (new_role != Role.OWNER or new_status != "active")
-    if stops_being_owner:
-        active_owners = db.scalar(
-            select(func.count()).select_from(Membership).where(Membership.role == Role.OWNER.value, Membership.status == "active")
-        )
-        if (active_owners or 0) <= 1:
-            raise AppError("last_owner", 409)
+    if _stops_being_owner(membership, new_role, new_status):
+        _keep_an_owner(db, membership)
     if membership.user_id == ctx.user_id:
         raise AppError("cannot_change_self", 409)
     changes: dict[str, Any] = {}
@@ -151,11 +147,40 @@ def update_member(db: Session, ctx: RequestContext, membership_id: uuid.UUID, da
         changes["status"] = {"from": membership.status, "to": new_status}
     membership.role = new_role
     membership.status = new_status
-    membership.version += 1  # ends the member's current sessions in this tenant
+    membership.version = Membership.version + 1  # in SQL, so no change is lost; ends the member's sessions here
     membership.updated_at = utcnow()
-    db.flush()
+    try:
+        db.flush()
+    except IntegrityError as error:
+        # The database's own guard (migration 0002) refused to leave the tenant without an active owner.
+        if getattr(error.orig, "sqlstate", None) == CHECK_VIOLATION:
+            raise AppError("last_owner", 409) from None
+        raise
     audit.record(db, ctx, "member.updated", target_type="membership", target_id=membership.id, details=changes)
     return _member_out(membership, _user(db, membership.user_id))
+
+
+def _stops_being_owner(membership: Membership, new_role: str, new_status: str) -> bool:
+    return membership.role == Role.OWNER and membership.status == "active" and (new_role != Role.OWNER or new_status != "active")
+
+
+def _keep_an_owner(db: Session, membership: Membership) -> None:
+    """Refuse a change that would leave the tenant without an active owner (SEC-009).
+
+    The active owner rows are locked in id order, so two owners demoting each other queue up instead of
+    both counting two owners. The locked list is read after any wait, so it already reflects a competing
+    change that committed first.
+    """
+    owners = db.scalars(
+        select(Membership.id)
+        .where(Membership.role == Role.OWNER.value, Membership.status == "active")
+        .order_by(Membership.id)
+        .with_for_update()
+    ).all()
+    if membership.id not in owners:
+        raise AppError("conflict", 409)  # no longer an active owner: changed while this request waited
+    if len(owners) <= 1:
+        raise AppError("last_owner", 409)
 
 
 def _user(db: Session, user_id: uuid.UUID) -> User:

@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
-import { accounts, greeting, PASSWORD, settle, statePath } from './support';
+import { accounts, addNewcomer, greeting, PASSWORD, settle, statePath } from './support';
 
 const OUT = resolve(import.meta.dirname, '..', 'test-results', 'screens');
 type Variant = readonly ['ar' | 'en', 'dark' | 'light', number];
@@ -70,6 +70,7 @@ const LABELS = {
     password: 'كلمة المرور',
     signIn: 'سجّل الدخول',
     chooser: 'اختر المعهد',
+    chooseOwn: 'اختر كلمة مرور خاصة بك',
     menu: 'افتح قائمة الحساب',
   },
   en: {
@@ -77,6 +78,7 @@ const LABELS = {
     password: 'Password',
     signIn: 'Sign in',
     chooser: 'Choose an institute',
+    chooseOwn: 'Choose your own password',
     menu: 'Open account menu',
   },
 } as const;
@@ -126,6 +128,23 @@ test('capture account menu', async ({ browser, baseURL }) => {
     await page.getByRole('button', { name: LABELS[variant[0]].menu }).click();
     await expect(page.getByRole('menu')).toBeVisible();
     await shoot(page, 'account-menu', variant);
+    await context.close();
+  }
+});
+
+test('capture choosing your own password', async ({ browser, baseURL }) => {
+  const newcomer = await addNewcomer(browser, baseURL);
+  for (const variant of VARIANTS) {
+    const context = await open(browser, baseURL ?? '', variant, false);
+    const page = await context.newPage();
+    const label = LABELS[variant[0]];
+    // Signing in with the password the administrator handed over leads here and nowhere else.
+    await page.goto('/login');
+    await page.getByLabel(label.email).fill(newcomer.email);
+    await page.getByLabel(label.password, { exact: true }).fill(newcomer.temporary);
+    await page.getByRole('button', { name: label.signIn }).click();
+    await expect(page.getByRole('heading', { name: label.chooseOwn })).toBeVisible();
+    await shoot(page, 'choose-password', variant);
     await context.close();
   }
 });

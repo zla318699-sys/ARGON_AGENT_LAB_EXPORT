@@ -8,6 +8,7 @@ import { Loading } from '@/app/gates';
 import { Banner, Button, PasswordField, Surface, TextField } from '@/ds';
 
 import { AuthFrame } from './AuthFrame';
+import { landingPath } from './landing';
 import { fieldErrors, loginSchema } from './schemas';
 
 export function LoginPage() {
@@ -19,6 +20,7 @@ export function LoginPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   if (session.isPending) return <Loading />;
+  if (session.data?.password_change_required) return <Navigate to="/change-password" replace />;
   if (session.data?.tenant) return <Navigate to="/" replace />;
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -34,7 +36,7 @@ export function LoginPage() {
     }
     setErrors({});
     login.mutate(parsed.data, {
-      onSuccess: (next) => navigate(next.tenant ? '/' : '/select-tenant', { replace: true }),
+      onSuccess: (next) => navigate(landingPath(next), { replace: true }),
     });
   }
 

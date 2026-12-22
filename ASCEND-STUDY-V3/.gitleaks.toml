@@ -1,0 +1,19 @@
+# Secret scan rules for ASCEND-STUDY-V3 (spec 27), run by scripts/secret_scan.sh.
+# gitleaks' own rules apply in full. The only exception is folders this project does not write:
+# dependencies, build output, caches and test output, where packages ship sample keys as fixtures.
+# Every file a person or script here writes is scanned. Past findings judged not to be secrets are
+# listed by fingerprint, each with its reason, in .gitleaksignore.
+title = "ASCEND STUDY V3"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Not written by this project: dependencies, build output, caches and test output"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)\.tools/''',
+  '''(^|/)(dist|dev-dist|coverage|test-results|playwright-report|storybook-static)/''',
+  '''(^|/)(__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.hypothesis)/''',
+]

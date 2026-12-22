@@ -17,8 +17,8 @@ export const json = (status: number, body: unknown) =>
     headers: { 'content-type': 'application/json' },
   });
 
-export const apiError = (status: number, code: string, message = '') =>
-  json(status, { error: { code, message, details: {} } });
+export const apiError = (status: number, code: string, message = '', details: Record<string, unknown> = {}) =>
+  json(status, { error: { code, message, details } });
 
 /** Every request is recorded; anything without a handler gets a 404 so tests fail loudly. */
 export function stubApi(handlers: Record<string, Handler>) {
@@ -72,6 +72,11 @@ const SECOND_TENANT = {
 
 export const tenants = { first: DEMO_TENANT, second: SECOND_TENANT };
 
+/** A session still on the password an administrator chose: no tenant, no role, nothing allowed yet. */
+export function restrictedSessionFixture(): Session {
+  return sessionFixture({ tenant: null, role: null, permissions: [], password_change_required: true });
+}
+
 export function sessionFixture(overrides: Partial<Session> = {}): Session {
   return {
     user: {
@@ -93,6 +98,7 @@ export function sessionFixture(overrides: Partial<Session> = {}): Session {
     ],
     idle_expires_at: '2027-01-01T00:00:00Z',
     absolute_expires_at: '2027-01-20T00:00:00Z',
+    password_change_required: false,
     ...overrides,
   };
 }

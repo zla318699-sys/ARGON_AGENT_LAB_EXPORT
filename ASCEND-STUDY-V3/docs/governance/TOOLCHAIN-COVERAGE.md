@@ -8,22 +8,23 @@ it only says the mandatory tools were really used. BLOCKED tools stay in the den
 
 | Tool | Tasks with evidence |
 | --- | --- |
-| @playwright/test + @axe-core/playwright | T03 |
-| ARGON root npm run lint / npm test (read-only check of the old project) | T03 |
+| @playwright/test + @axe-core/playwright | T03, T03b |
+| ARGON root npm run lint / npm test (read-only check of the old project) | T03, T03b |
 | AskUserQuestion | T01 |
 | Context7 | T03 |
 | Context7 query-docs (/websites/fastapi_tiangolo) | T02 |
 | Figma connector (claude.ai) | T04 |
-| ascend-design-foundations:ascend-arabic-rtl | T03 |
+| ascend-design-foundations:ascend-arabic-rtl | T03, T03b |
 | ascend-design-foundations:ascend-design-system-patterns | T03 |
-| bandit / pip-audit / npm audit | T03 |
+| bandit / pip-audit / npm audit | T03, T03b |
 | code-modernization:security-auditor | T03 |
 | docker | T01 |
 | frontend-design | T03 |
-| pytest + PostgreSQL 17 (docker compose project ascend-v3-test) | T02 |
+| gitleaks v8.30.1 (scripts/secret_scan.sh) | T03b |
+| pytest + PostgreSQL 17 (docker compose project ascend-v3-test) | T02, T03b |
 | ruff / mypy --strict / bandit / pip-audit | T02 |
-| scripts/ci_local.sh | T03 |
+| scripts/ci_local.sh | T03, T03b |
 | scripts/inventory_tools.py | T01 |
 | scripts/resource_check.py | T01 |
-| superpowers:test-driven-development | T02, T03 |
-| vitest | T03 |
+| superpowers:test-driven-development | T02, T03, T03b |
+| vitest | T03, T03b |

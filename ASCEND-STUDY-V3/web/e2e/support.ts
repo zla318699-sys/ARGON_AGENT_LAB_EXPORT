@@ -1,7 +1,8 @@
 /** Shared helpers for the browser suite. Accounts are the synthetic demo seed (*.invalid addresses). */
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 
-import { expect, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
 export const PASSWORD = process.env.ASCEND_E2E_PASSWORD ?? '';
 const STATE_DIR = process.env.ASCEND_E2E_STATE_DIR ?? '';
@@ -53,4 +54,64 @@ export async function settle(page: Page) {
   await expect
     .poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length))
     .toBe(0);
+}
+
+/**
+ * Calls the API from inside the page, the way the app itself does: same origin, the browser's own
+ * cookies (the session is HttpOnly and the CSRF cookie SameSite=Strict, which Playwright's separate
+ * request client does not send), and the double-submit token read from the CSRF cookie.
+ */
+export async function callApi(
+  page: Page,
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT',
+  path: string,
+  body?: unknown,
+): Promise<{ status: number; body: string }> {
+  return page.evaluate(
+    async ({ method, path, body }) => {
+      const name = '__Host-ascend_csrf=';
+      const csrf = document.cookie
+        .split('; ')
+        .find((cookie) => cookie.startsWith(name))
+        ?.slice(name.length);
+      const headers: Record<string, string> = { 'X-CSRF-Token': csrf ?? '' };
+      if (body !== undefined) headers['content-type'] = 'application/json';
+      const response = await fetch(path, {
+        method,
+        credentials: 'same-origin',
+        headers,
+        body: body === undefined ? null : JSON.stringify(body),
+      });
+      return { status: response.status, body: await response.text() };
+    },
+    { method, path, body },
+  );
+}
+
+/**
+ * Has the demo institute's administrator add a student with a password the administrator chose, as
+ * happens before invitations exist (SEC-003). Returns what the administrator would hand over.
+ */
+export async function addNewcomer(browser: Browser, baseURL: string | undefined) {
+  const context = await browser.newContext({ baseURL });
+  try {
+    const page = await context.newPage();
+    await signIn(page, accounts.admin.email);
+    await expect(greeting(page, accounts.admin.name)).toBeVisible();
+    const newcomer = {
+      email: `newcomer-${randomUUID()}@demo.ascend.invalid`,
+      name: 'طالب جديد تجريبي',
+      temporary: `temporary-${randomUUID()}`,
+    };
+    const added = await callApi(page, 'POST', '/api/v1/members', {
+      email: newcomer.email,
+      display_name: newcomer.name,
+      role: 'student',
+      temporary_password: newcomer.temporary,
+    });
+    expect(added.status, added.body).toBe(201);
+    return newcomer;
+  } finally {
+    await context.close();
+  }
 }

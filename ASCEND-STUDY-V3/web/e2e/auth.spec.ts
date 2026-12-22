@@ -3,7 +3,16 @@ import { randomUUID } from 'node:crypto';
 
 import { expect, test } from '@playwright/test';
 
-import { accounts, greeting, PASSWORD, SECOND_TENANT, sessionCookie, signIn } from './support';
+import {
+  accounts,
+  addNewcomer,
+  callApi,
+  greeting,
+  PASSWORD,
+  SECOND_TENANT,
+  sessionCookie,
+  signIn,
+} from './support';
 
 test('signs in, opens in Arabic right to left, and stays signed in after a reload and in a new tab', async ({
   page,
@@ -128,4 +137,36 @@ test('a password change on another device ends the session on this one', async (
   } finally {
     await elsewhere.close();
   }
+});
+
+test('someone added with a temporary password chooses their own before anything else opens', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const newcomer = await addNewcomer(browser, baseURL);
+  await signIn(page, newcomer.email, newcomer.temporary);
+  await expect(page.getByRole('heading', { name: 'اختر كلمة مرور خاصة بك' })).toBeVisible();
+  await expect(page).toHaveURL(/\/change-password$/);
+
+  // Until the password changes, the app keeps sending them back and the API answers nothing else.
+  await page.goto('/settings');
+  await expect(page).toHaveURL(/\/change-password$/);
+  const settings = await callApi(page, 'GET', '/api/v1/me/settings');
+  expect(settings.status).toBe(403);
+  expect(JSON.parse(settings.body).error.code).toBe('password_change_required');
+
+  const own = `own-${randomUUID()}`;
+  await page.getByLabel('كلمة المرور المؤقتة', { exact: true }).fill(newcomer.temporary);
+  await page.getByLabel('كلمة المرور الجديدة', { exact: true }).fill(own);
+  await page.getByRole('button', { name: 'احفظ كلمة المرور الجديدة' }).click();
+  await expect(greeting(page, newcomer.name)).toBeVisible();
+
+  // The administrator's password no longer opens the account; theirs does, straight into the app.
+  await page.getByRole('button', { name: 'افتح قائمة الحساب' }).click();
+  await page.getByRole('menuitem', { name: 'سجّل الخروج' }).click();
+  await signIn(page, newcomer.email, newcomer.temporary);
+  await expect(page.getByRole('alert')).toContainText('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+  await signIn(page, newcomer.email, own);
+  await expect(greeting(page, newcomer.name)).toBeVisible();
 });

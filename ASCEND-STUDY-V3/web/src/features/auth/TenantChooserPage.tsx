@@ -18,6 +18,7 @@ export function TenantChooserPage() {
 
   if (session.isPending) return <Loading />;
   if (!session.data) return <SignedOutRedirect />;
+  if (session.data.password_change_required) return <Navigate to="/change-password" replace />;
   const { memberships, tenant } = session.data;
   if (memberships.length < 2 && tenant) return <Navigate to="/" replace />;
 

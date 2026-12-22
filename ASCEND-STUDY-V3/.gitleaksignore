@@ -1,0 +1,9 @@
+# Findings judged not to be secrets, one fingerprint per line (commit:file:rule:line).
+#
+# Both lines are the same synthetic password the API tests used as the temporary password an
+# administrator sets for a new member. It only ever reached throwaway test databases, never a real
+# account or any deployed system, and the tests now generate that value at run time instead
+# (api/tests/conftest.py, TEMPORARY_PASSWORD). Removing it from history would mean rewriting commits
+# for no security gain. Reviewed 2026-12-22.
+e490a92e2afa68baf851d5d469bb625fcddcff28:ASCEND-STUDY-V3/api/tests/test_members.py:generic-api-key:18
+5f02bc6f5669401d56c0d4771dc29a8178c5ca4b:ASCEND-STUDY-V3/api/tests/test_http_hardening.py:generic-api-key:258

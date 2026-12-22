@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Every local quality gate, one after the other, stopping at the first failure (decision D-033).
 # Run from anywhere:  ASCEND_TEST_ADMIN_URL=... bash ASCEND-STUDY-V3/scripts/ci_local.sh
-# Needs the test database (docs/TESTING.md) and network access for the two dependency audits.
+# Needs the test database (docs/TESTING.md), network access for the two dependency audits, and Go
+# the first time, to build the pinned gitleaks from source (scripts/secret_scan.sh).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -46,6 +47,7 @@ in_web() { (cd "$ROOT/web" && "$@"); }
 
 step "resources (spec 16)" "$PY" "$ROOT/scripts/resource_check.py"
 step "old project untouched" old_project_untouched
+step "secrets: history and working tree (gitleaks)" bash "$ROOT/scripts/secret_scan.sh"
 step "test database configured" need_test_database
 
 step "api: lint" in_api "$BIN/ruff" check .

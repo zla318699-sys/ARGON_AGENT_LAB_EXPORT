@@ -89,6 +89,8 @@ class SessionOut(BaseModel):
     memberships: list[MembershipChoiceOut]
     idle_expires_at: datetime | None
     absolute_expires_at: datetime | None
+    # True while the password is one an administrator chose: the session can only change it or sign out.
+    password_change_required: bool
 
 
 class CsrfOut(BaseModel):

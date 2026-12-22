@@ -7,6 +7,7 @@ not the development conveniences. Development and test must say so (ASCEND_ENV=d
 from __future__ import annotations
 
 import ipaddress
+import os
 import secrets
 from functools import cached_property
 from typing import Final, Literal, Self
@@ -18,6 +19,22 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 IPNetwork = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 MIN_FINGERPRINT_KEY: Final = 32
+# The database's own ceiling on failed proofs per account and window (ACCOUNT_FAILURE_LIMIT, migration 0002).
+DATABASE_ACCOUNT_FAILURE_LIMIT: Final = 200
+# Settings that were renamed. Unknown names are ignored, so an old name left in an environment would
+# quietly fall back to the new setting's default; these are refused instead, naming what replaced them.
+RETIRED_SETTINGS: Final = {
+    "ASCEND_LOGIN_IP_LIMIT": "ASCEND_LOGIN_NETWORK_LIMIT and ASCEND_LOGIN_NETWORK_FAILURE_LIMIT",
+}
+RATE_LIMIT_FIELDS: Final = (
+    "login_network_limit",
+    "login_network_failure_limit",
+    "login_email_limit",
+    "login_account_limit",
+    "login_window_seconds",
+    "sensitive_limit",
+    "sensitive_window_seconds",
+)
 DEVELOPMENT_ORIGINS: Final = [
     "http://127.0.0.1:5173",
     "http://127.0.0.1:4173",
@@ -56,8 +73,11 @@ class Settings(BaseSettings):
     argon2_profile: Literal["production", "test"] = "production"
     # HMAC key for email fingerprints in rate-limit keys and the auth log. Required in production.
     fingerprint_key: SecretStr | None = None
-    login_ip_limit: int = 30
-    login_email_limit: int = 10
+    # Sign-in limits per window (SEC-002, SEC-015). A network is an IPv4 address or an IPv6 /64.
+    login_network_limit: int = 300  # every attempt from one network
+    login_network_failure_limit: int = 60  # failed attempts from one network, whatever the email
+    login_email_limit: int = 10  # failed attempts for one email from one network; a success clears it
+    login_account_limit: int = 100  # failed attempts for one email from every network together
     login_window_seconds: int = 900
     sensitive_limit: int = 30
     sensitive_window_seconds: int = 600
@@ -70,8 +90,18 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _guard(self) -> Self:
+        present = {name.upper() for name in os.environ}
+        for retired, replacement in RETIRED_SETTINGS.items():
+            if retired in present:
+                raise ValueError(f"{retired} was retired: set {replacement} instead")
         if not (1 <= self.session_idle_days <= self.session_absolute_days):
             raise ValueError("session idle lifetime must be between 1 day and the absolute lifetime")
+        for name in RATE_LIMIT_FIELDS:
+            if getattr(self, name) < 1:
+                raise ValueError(f"ASCEND_{name.upper()} must be at least 1")
+        if self.login_account_limit >= DATABASE_ACCOUNT_FAILURE_LIMIT:
+            # Only real accounts reach the database's ceiling; the API's must trip first for every address alike.
+            raise ValueError(f"ASCEND_LOGIN_ACCOUNT_LIMIT must stay below {DATABASE_ACCOUNT_FAILURE_LIMIT}")
         if self.max_upload_mb < 1 or self.max_upload_mb > 200:
             raise ValueError("ASCEND_MAX_UPLOAD_MB must be between 1 and 200")
         if not (1024 <= self.max_body_bytes <= 1024 * 1024):

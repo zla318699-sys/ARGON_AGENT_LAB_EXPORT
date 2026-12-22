@@ -92,10 +92,11 @@ def test_only_the_token_hash_is_stored(api: Api, world: World, database: TestDat
         stored = conn.execute(
             text("SELECT count(*) FROM public.sessions WHERE token_hash = sha256(convert_to(:t, 'UTF8'))"), {"t": token}
         ).scalar()
-        plain = conn.execute(
-            text("SELECT count(*) FROM public.sessions WHERE encode(token_hash, 'escape') = :t"), {"t": token}
+        # Any column of any session row, read as text: the token itself must appear nowhere.
+        anywhere = conn.execute(
+            text("SELECT count(*) FROM public.sessions s WHERE strpos(s::text, :t) > 0"), {"t": token}
         ).scalar()
-    assert stored == 1 and plain == 0
+    assert stored == 1 and anywhere == 0
 
 
 def test_logout_revokes_the_session_server_side(api: Api, world: World, app: Any) -> None:

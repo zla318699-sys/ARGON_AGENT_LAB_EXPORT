@@ -609,6 +609,10 @@
             "title": "Memberships",
             "type": "array"
           },
+          "password_change_required": {
+            "title": "Password Change Required",
+            "type": "boolean"
+          },
           "permissions": {
             "items": {
               "type": "string"
@@ -647,7 +651,8 @@
           "permissions",
           "memberships",
           "idle_expires_at",
-          "absolute_expires_at"
+          "absolute_expires_at",
+          "password_change_required"
         ],
         "title": "SessionOut",
         "type": "object"
@@ -906,6 +911,7 @@
     },
     "/api/v1/auth/login": {
       "post": {
+        "description": "Sign in with a proof of the password (SEC-004): the API never reads the stored hash.\n\nThe database hands out the hash's parameters and salt (a made-up but stable set for an unknown\naddress), the API computes Argon2id, and auth_login compares the result and opens the session.",
         "operationId": "login",
         "requestBody": {
           "content": {
@@ -961,6 +967,7 @@
     },
     "/api/v1/auth/password": {
       "post": {
+        "description": "Replace the password, proving the current one the same way sign-in does.\n\nEvery session of the user ends; this device continues in a new one. Wrong current passwords count\nagainst the same buckets as failed sign-ins (SEC-015), so this is no side door for guessing.",
         "operationId": "change_password",
         "requestBody": {
           "content": {

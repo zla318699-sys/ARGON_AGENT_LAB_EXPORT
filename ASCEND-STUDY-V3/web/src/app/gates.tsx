@@ -62,6 +62,8 @@ export function RequireTenant() {
   if (session.error instanceof NetworkError) return <OfflineGate onRetry={() => void session.refetch()} />;
   if (session.error) throw session.error;
   if (!session.data) return <SignedOutRedirect />;
+  // The API refuses every app request until a password an administrator set is replaced (SEC-003).
+  if (session.data.password_change_required) return <Navigate to="/change-password" replace />;
   const { tenant } = session.data;
   if (!tenant) return <Navigate to="/select-tenant" replace />;
   return (

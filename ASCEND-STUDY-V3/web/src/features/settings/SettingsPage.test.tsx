@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { PersonalSettings } from '@/api/queries';
 import type { ShellContext } from '@/app/shell-context';
-import { json, renderRoutes, sessionFixture, stubApi } from '@/test/render';
+import { apiError, json, renderRoutes, sessionFixture, stubApi } from '@/test/render';
 
 import { SettingsPage } from './SettingsPage';
 
@@ -81,5 +81,54 @@ describe('settings screen', () => {
     await user.click(screen.getByRole('button', { name: 'احفظ الإعدادات' }));
     expect(await screen.findByText('اكتب لكل درجة عددًا صحيحًا من 1 إلى 999.')).toBeInTheDocument();
     expect(api.sent('PUT', '/api/v1/me/settings')).toHaveLength(0);
+  });
+
+  it('refuses keeping the current password before sending anything', async () => {
+    const api = settingsApi();
+    await renderRoutes(routes, '/settings');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('كلمة المرور الحالية'), 'same-password-123');
+    await user.type(screen.getByLabelText('كلمة المرور الجديدة'), 'same-password-123');
+    await user.click(screen.getByRole('button', { name: 'غيّر كلمة المرور' }));
+
+    expect(await screen.findByText('اختر كلمة مرور غير الحالية.')).toBeInTheDocument();
+    expect(screen.getByLabelText('كلمة المرور الجديدة')).toHaveAttribute('aria-invalid', 'true');
+    expect(api.sent('POST', '/api/v1/auth/password')).toHaveLength(0);
+  });
+
+  it('puts the API refusal of a new password next to that field', async () => {
+    stubApi({
+      'GET /api/v1/me/settings': () => json(200, SAVED),
+      'POST /api/v1/auth/password': () =>
+        apiError(422, 'validation_error', 'بعض البيانات غير صحيحة.', {
+          fields: [{ field: 'body.new_password', issue: 'too_weak' }],
+        }),
+    });
+    await renderRoutes(routes, '/settings');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('كلمة المرور الحالية'), 'old-pass-1234');
+    await user.type(screen.getByLabelText('كلمة المرور الجديدة'), 'a-brand-new-passphrase');
+    await user.click(screen.getByRole('button', { name: 'غيّر كلمة المرور' }));
+
+    expect(await screen.findByText('اختر كلمة مرور لا تشبه بريدك الإلكتروني.')).toBeInTheDocument();
+    expect(screen.queryByText('بعض البيانات غير صحيحة.')).not.toBeInTheDocument();
+  });
+
+  it('does not blame the new password for a refusal about something else', async () => {
+    stubApi({
+      'GET /api/v1/me/settings': () => json(200, SAVED),
+      'POST /api/v1/auth/password': () =>
+        apiError(422, 'validation_error', 'كلمة المرور الحالية أطول من المسموح.', {
+          fields: [{ field: 'body.current_password', issue: 'string_too_long' }],
+        }),
+    });
+    await renderRoutes(routes, '/settings');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('كلمة المرور الحالية'), 'old-pass-1234');
+    await user.type(screen.getByLabelText('كلمة المرور الجديدة'), 'a-brand-new-passphrase');
+    await user.click(screen.getByRole('button', { name: 'غيّر كلمة المرور' }));
+
+    expect(await screen.findByText('كلمة المرور الحالية أطول من المسموح.')).toBeInTheDocument();
+    expect(screen.queryByText('اختر كلمة مرور لا تشبه بريدك الإلكتروني.')).not.toBeInTheDocument();
   });
 });

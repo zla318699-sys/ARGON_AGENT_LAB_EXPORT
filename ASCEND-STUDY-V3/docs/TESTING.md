@@ -10,7 +10,7 @@ From the project root, with the test database running and `ASCEND_TEST_ADMIN_URL
 bash scripts/ci_local.sh
 ```
 
-It runs every check in this document in order and stops at the first failure (decision D-033). It takes a few minutes, mostly the backend suite, the build and the browser suite. The two dependency audits need network access.
+It runs every check in this document in order and stops at the first failure (decision D-033). It takes a few minutes, mostly the backend suite, the build and the browser suite. The two dependency audits need network access, and so does the first secret scan on a new machine.
 
 ## One-time setup
 
@@ -23,6 +23,8 @@ cd web && npm ci
 ```
 
 Chromium for the browser suite comes from Playwright 1.63 (`npx playwright install chromium` on a new machine).
+
+The secret scan needs Go 1.24 or later the first time: it builds gitleaks 8.30.1 from source into the git-ignored `.tools/bin` (D-043).
 
 ## The test database
 
@@ -59,7 +61,7 @@ Safety rules the suites enforce (spec 28):
 | Security lint | `../.venv/bin/bandit -q -c pyproject.toml -r ascend_api` |
 | Known vulnerabilities in installed packages | `../.venv/bin/pip-audit` |
 
-Pytest prints only failures (`-q`); add `-o addopts=""` to see the count.
+Pytest runs quietly (`-q` is in the project settings): a dot per test, failures in full, then the count. Another `-q` on the command line hides the count.
 
 ## Web app (`web/`)
 
@@ -98,7 +100,7 @@ Projects: `setup` signs in each demo account once; `desktop` (Chromium at 1280 Ã
 
 | Spec | What it proves |
 | --- | --- |
-| `auth.spec.ts` | Sign-in opens in Arabic right to left and survives a reload and a new tab; the session lives only in an HttpOnly cookie and web storage holds only theme and language; a wrong password creates no session and does not say which part was wrong; a teacher in two institutes chooses one; sign-out ends the session on the server; a password change on another device ends the session here |
+| `auth.spec.ts` | Sign-in opens in Arabic right to left and survives a reload and a new tab; the session lives only in an HttpOnly cookie and web storage holds only theme and language; a wrong password creates no session and does not say which part was wrong; a teacher in two institutes chooses one; sign-out ends the session on the server; a password change on another device ends the session here; someone added with a temporary password must choose their own before any other screen or API call opens, and afterwards only the new password works |
 | `security.spec.ts` | CSP, `nosniff`, `Referrer-Policy` and `Permissions-Policy` headers; no CSP violation through sign-in, a settings save and its toast; the API refuses a state-changing request from another origin |
 | `a11y.spec.ts` | axe on every screen of the slice: both themes, 360, 768 and 1280 px, no serious or critical findings |
 | `layout.spec.ts` | Layout that jsdom cannot measure: no sideways scrolling at 360 px in Arabic and English, compact review rows, one solid accent, switch direction, the plan card's height, the institute name shown once |
@@ -110,7 +112,19 @@ A skipped test is not a pass. `forbidOnly` fails the run if a focused `test.only
 What the browser suite does **not** prove yet:
 
 - Installing the app and signing in on a real phone. Playwright's phone sizes are evidence of responsive layout only (spec 19). BLOCKED until a device is available.
-- The prompt that offers a new version of the app. It is built (`web/src/pwa/UpdatePrompt.tsx`) but no test publishes a second build to an open page yet (NOT VERIFIED, planned for T12).
+- The prompt that offers a new version of the app. It is built (`web/src/pwa/UpdatePrompt.tsx`) but no test publishes a second build to an open page yet (NOT VERIFIED, planned for T15).
+
+## Secret scan
+
+From the project root:
+
+```bash
+bash scripts/secret_scan.sh
+```
+
+It scans every commit that touched `ASCEND-STUDY-V3`, then a copy of every file git would commit, so ignored local files such as `.env` are left alone. Findings are printed with their values redacted and the script exits 1.
+
+A real secret found in a commit stays in that commit: rotate it first, then remove it from the code. Add a fingerprint to `.gitleaksignore` only for a value that was never a real secret, with the reason above it (D-043).
 
 ## Project scripts (`scripts/`)
 

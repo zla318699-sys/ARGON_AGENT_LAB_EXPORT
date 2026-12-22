@@ -55,7 +55,15 @@
     "expiredTitle": "Your session ended",
     "expiredLead": "To protect your account, a session ends {{idle}} without use, {{absolute}} from sign-in, or when your password or permissions change.",
     "signInAgain": "Sign in again",
-    "signedOut": "You signed out."
+    "signedOut": "You signed out.",
+    "chooseOwnTitle": "Choose your own password",
+    "chooseOwnLead": "Your institute's administrator set the password you signed in with. Choose one only you know before you start studying.",
+    "temporaryPassword": "Temporary password",
+    "temporaryPasswordWrong": "The temporary password is not correct.",
+    "sameAsTemporary": "Choose a password other than the temporary one.",
+    "saveNewPassword": "Save new password",
+    "passwordSaved": "Your new password is saved.",
+    "newPasswordHint": "At least {{min, num}} characters, and not the temporary password."
   },
   "home": {
     "greeting": {
@@ -158,7 +166,9 @@
     "explanationStyleHint": "How explanations are written for you.",
     "formInvalid": "Settings were not saved. Fix the highlighted fields, then save again.",
     "currentPasswordWrong": "Your current password is not correct.",
-    "passwordTooWeak": "Choose a password that is not your email address."
+    "passwordTooWeak": "Choose a password that is not your email address.",
+    "passwordTooLong": "Keep the new password to {{max, num}} characters or fewer.",
+    "passwordSameAsCurrent": "Choose a password other than your current one."
   },
   "system": {
     "offline": "You're offline. Changes you make now won't be saved until you reconnect.",
@@ -201,6 +211,8 @@
     "no_membership": "Your account isn't linked to an active institute. Contact your institute's administrator.",
     "network": "Couldn't reach the server. Check your connection and try again.",
     "internal_error": "The server hit an error. Try again in a moment.",
-    "http_error": "The request couldn't be completed. Try again."
+    "http_error": "The request couldn't be completed. Try again.",
+    "password_change_required": "Change your temporary password before you continue.",
+    "last_owner": "The institute needs at least one owner. Make another member an owner first."
   }
 }

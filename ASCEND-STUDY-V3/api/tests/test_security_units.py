@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import sys
+import time
 from typing import Any
 
 import pytest
+from argon2 import PasswordHasher, Type
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
@@ -17,25 +20,55 @@ from ascend_api.core.logging import RedactingFilter
 from ascend_api.core.security import Passwords, email_fingerprint, hash_token, new_token, tokens_equal
 
 PASSWORDS = Passwords("test")
+# The one stored format (migration 0002): Argon2id v19, 16-byte salt, 32-byte digest.
+HASH_FORMAT = re.compile(r"^\$argon2id\$v=19\$m=[0-9]+,t=[0-9]+,p=[0-9]+\$[A-Za-z0-9+/]{22}\$[A-Za-z0-9+/]{43}$")
+
+
+def challenge_of(stored: str) -> str:
+    """What the database gives the API for a stored hash: everything but the digest."""
+    return stored.rsplit("$", 1)[0]
 
 
 def test_password_round_trip_uses_argon2id() -> None:
     stored = PASSWORDS.hash("a long enough password")
-    assert stored.startswith("$argon2id$")
-    assert PASSWORDS.verify(stored, "a long enough password")
+    assert HASH_FORMAT.match(stored)
+    assert PASSWORDS.proof("a long enough password", challenge_of(stored)) == stored
 
 
-def test_wrong_password_is_rejected() -> None:
+def test_wrong_password_gives_another_proof() -> None:
     stored = PASSWORDS.hash("a long enough password")
-    assert not PASSWORDS.verify(stored, "a long enough passwordX")
+    assert PASSWORDS.proof("a long enough passwordX", challenge_of(stored)) != stored
 
 
-def test_missing_user_still_runs_a_hash_and_fails() -> None:
-    assert not PASSWORDS.verify(None, "anything at all")
+@pytest.mark.parametrize(
+    "challenge",
+    [
+        "",
+        "not-a-challenge",
+        "$argon2id$v=19$m=8192,t=1,p=1$c2hvcnQ",
+        "$argon2i$v=19$m=8192,t=1,p=1$" + "A" * 22,
+        "$argon2id$v=19$m=8192,t=1,p=1$" + "A" * 22 + "$" + "B" * 43,
+    ],
+)
+def test_a_malformed_challenge_gives_a_well_formed_proof_that_matches_nothing(challenge: str) -> None:
+    first, second = PASSWORDS.proof("anything at all", challenge), PASSWORDS.proof("anything at all", challenge)
+    assert HASH_FORMAT.match(first) and HASH_FORMAT.match(second)
+    assert first != second  # a fresh random salt each time: no stored hash can be made to match it
 
 
-def test_corrupt_hash_fails_closed() -> None:
-    assert not PASSWORDS.verify("not-a-hash", "anything at all")
+def test_a_challenge_too_costly_to_compute_is_refused_quickly() -> None:
+    costly = "$argon2id$v=19$m=4194304,t=64,p=64$" + "A" * 22
+    started = time.monotonic()
+    proof = PASSWORDS.proof("anything at all", costly)
+    assert time.monotonic() - started < 2
+    assert HASH_FORMAT.match(proof) and not proof.startswith("$argon2id$v=19$m=4194304")
+
+
+def test_only_the_profiles_own_parameters_are_current() -> None:
+    assert PASSWORDS.is_current(challenge_of(PASSWORDS.hash("a long enough password")))
+    outdated = PasswordHasher(time_cost=1, memory_cost=4096, parallelism=1, type=Type.ID).hash("a long enough password")
+    assert not PASSWORDS.is_current(challenge_of(outdated))
+    assert not PASSWORDS.is_current("not-a-challenge")
 
 
 def test_production_profile_meets_owasp_minimum() -> None:
@@ -62,15 +95,17 @@ def test_tokens_equal_matches_plain_equality(a: str, b: str) -> None:
 
 @settings(max_examples=15, deadline=None)
 @given(st.text(min_size=10, max_size=40))
-def test_any_password_verifies_against_its_own_hash(password: str) -> None:
-    assert PASSWORDS.verify(PASSWORDS.hash(password), password)
+def test_any_password_proves_its_own_hash(password: str) -> None:
+    stored = PASSWORDS.hash(password)
+    assert PASSWORDS.proof(password, challenge_of(stored)) == stored
 
 
 @settings(max_examples=15, deadline=None)
 @given(st.text(min_size=10, max_size=40), st.text(min_size=10, max_size=40))
-def test_different_passwords_never_verify(p: str, q: str) -> None:
+def test_different_passwords_never_prove_each_others_hash(p: str, q: str) -> None:
     if p != q:
-        assert not PASSWORDS.verify(PASSWORDS.hash(p), q)
+        stored = PASSWORDS.hash(p)
+        assert PASSWORDS.proof(q, challenge_of(stored)) != stored
 
 
 @pytest.mark.parametrize(
@@ -185,6 +220,27 @@ def test_a_short_fingerprint_key_is_refused() -> None:
 def test_trusted_proxies_must_be_networks() -> None:
     with pytest.raises(ValidationError, match="TRUSTED_PROXIES"):
         Settings(env="development", trusted_proxies=["not-a-network"])
+
+
+@pytest.mark.parametrize("field", ["login_network_limit", "login_email_limit", "login_window_seconds", "sensitive_limit"])
+def test_rate_limits_must_be_positive(field: str) -> None:
+    with pytest.raises(ValidationError, match=field.upper()):
+        Settings(env="development", **{field: 0})
+
+
+@pytest.mark.parametrize("name", ["ASCEND_LOGIN_IP_LIMIT", "ascend_login_ip_limit"])
+def test_a_retired_setting_is_refused_with_the_names_that_replaced_it(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    # Settings ignore unknown names, so a renamed one would quietly fall back to its default.
+    monkeypatch.setenv(name, "300")
+    with pytest.raises(ValidationError, match=r"ASCEND_LOGIN_IP_LIMIT.*ASCEND_LOGIN_NETWORK_LIMIT"):
+        Settings(env="development")
+
+
+def test_the_account_ceiling_stays_below_the_databases_own() -> None:
+    # At the database's ceiling only real accounts lock, so a 429 there would tell them from unknown addresses.
+    Settings(env="development", login_account_limit=199)
+    with pytest.raises(ValidationError, match="LOGIN_ACCOUNT_LIMIT"):
+        Settings(env="development", login_account_limit=200)
 
 
 @pytest.mark.parametrize(

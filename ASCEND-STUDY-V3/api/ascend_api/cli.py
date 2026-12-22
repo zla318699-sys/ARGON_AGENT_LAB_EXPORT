@@ -91,7 +91,7 @@ def create_owner(args: argparse.Namespace) -> int:
         return _fail("تعذّر الإنشاء: المعرّف المختصر أو البريد مستخدم من قبل، أو البيانات غير صالحة.")
     finally:
         engine.dispose()
-    _say("تم إنشاء المؤسسة والمالك. سجّل الدخول من الواجهة.")
+    _say("تم إنشاء المعهد والمالك. سجّل الدخول من الواجهة.")
     return 0
 
 
@@ -150,7 +150,12 @@ def add_membership(args: argparse.Namespace) -> int:
         tenant_id = admin.find_tenant(engine, args.tenant_slug)
         user_id = admin.find_user(engine, args.email)
         if tenant_id is None or user_id is None:
-            return _fail("المؤسسة أو المستخدم غير موجود.")
+            return _fail("المعهد أو المستخدم غير موجود.")
+        if admin.password_must_change(engine, user_id):
+            # SEC-003: whoever knows the administrator's password could otherwise use it in the new institution.
+            return _fail(
+                "هذا الحساب ما زال على كلمة المرور التي حددها المسؤول. سجّل الدخول به وغيّر كلمة المرور أولًا، ثم أضف العضوية."
+            )
         admin.add_membership(engine, tenant_id=tenant_id, user_id=user_id, role=args.role)
     except IntegrityError:
         return _fail("العضوية موجودة من قبل.")

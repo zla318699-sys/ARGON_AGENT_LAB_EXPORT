@@ -58,3 +58,32 @@ def test_bootstrap_refuses_to_reuse_an_existing_database(database: TestDatabase)
             app_password=app.password or "",
             test_marker=True,
         )
+
+
+def test_auth_hardening_steps_back_to_0001_and_forward_again(database: TestDatabase) -> None:
+    name = f"ascend_test_{secrets.token_hex(4)}"
+    migrator = make_url(database.migrator_url)
+    app = make_url(database.app_url)
+    dbadmin.bootstrap(
+        database.admin_url, name, migrator_password=migrator.password or "", app_password=app.password or "", test_marker=True
+    )
+    url = migrator.set(database=name).render_as_string(hide_password=False)
+
+    def present(signature: str) -> bool:
+        engine = create_engine(url)
+        try:
+            with engine.connect() as conn:
+                return conn.execute(text("SELECT to_regprocedure(:s) IS NOT NULL"), {"s": signature}).scalar() is True
+        finally:
+            engine.dispose()
+
+    try:
+        dbadmin.upgrade(url)
+        assert present("public.auth_login_challenge(text, integer, integer, integer)")
+        dbadmin.downgrade(url, "0001")
+        assert present("public.auth_lookup_credentials(text)")
+        assert not present("public.auth_login_challenge(text, integer, integer, integer)")
+        dbadmin.upgrade(url)
+        assert not present("public.auth_lookup_credentials(text)")
+    finally:
+        dbadmin.drop_test_database(database.admin_url, name)

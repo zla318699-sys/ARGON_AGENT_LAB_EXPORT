@@ -13,6 +13,7 @@ export const routes = [
     children: [
       { path: 'login', lazy: () => import('@/features/auth/LoginPage') },
       { path: 'select-tenant', lazy: () => import('@/features/auth/TenantChooserPage') },
+      { path: 'change-password', lazy: () => import('@/features/auth/ChangeTemporaryPasswordPage') },
       { path: 'session-expired', lazy: () => import('@/features/auth/SessionExpiredPage') },
       {
         Component: RequireTenant,

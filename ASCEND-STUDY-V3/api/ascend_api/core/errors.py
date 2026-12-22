@@ -12,7 +12,8 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import DataError
+from sqlalchemy.exc import DataError, DBAPIError
+from sqlalchemy.orm.exc import StaleDataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger("ascend")
@@ -31,11 +32,21 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "validation_error": ("راجع البيانات المُدخلة.", "Check the details you entered."),
     "not_found": ("العنصر غير موجود.", "Not found."),
     "method_not_allowed": ("هذه العملية غير مدعومة هنا.", "This method isn't supported here."),
-    "conflict": ("تعذّر الحفظ بسبب تعارض.", "Couldn't save because of a conflict."),
-    "tenant_required": ("اختر المؤسسة أولًا.", "Choose an organisation first."),
-    "no_membership": ("لا توجد عضوية فعّالة لهذا الحساب.", "This account has no active membership."),
+    "conflict": ("تغيّرت البيانات في الوقت نفسه. أعد تحميل الصفحة.", "The data changed at the same time. Reload the page."),
+    "tenant_required": ("اختر المعهد أولًا.", "Choose an institute first."),
+    "password_change_required": (
+        "غيّر كلمة المرور المؤقتة قبل المتابعة.",
+        "Change your temporary password before you continue.",
+    ),
+    "no_membership": (
+        "حسابك غير مرتبط بأي معهد نشط. تواصل مع مسؤول المعهد.",
+        "Your account isn't linked to an active institute. Contact your institute's administrator.",
+    ),
     "email_unavailable": ("لا يمكن استخدام هذا البريد الإلكتروني.", "This email address can't be used."),
-    "last_owner": ("لا يمكن تغيير آخر مالك للمؤسسة.", "The organisation's last owner can't be changed."),
+    "last_owner": (
+        "المعهد يحتاج مالكًا واحدًا على الأقل. اجعل عضوًا آخر مالكًا أولًا.",
+        "The institute needs at least one owner. Make another member an owner first.",
+    ),
     "cannot_change_self": ("لا يمكنك تغيير دورك أو حالتك بنفسك.", "You can't change your own role or status."),
     "payload_too_large": ("الملف أكبر من الحد المسموح.", "The file is larger than allowed."),
     "request_too_large": ("الطلب أكبر من الحد المسموح.", "This request is larger than allowed."),
@@ -49,6 +60,9 @@ MESSAGES: dict[str, tuple[str, str]] = {
     "http_error": ("تعذّر إتمام الطلب.", "The request couldn't be completed."),
     "internal_error": ("حدث خطأ غير متوقع. حاول مرة أخرى.", "Something went wrong. Try again."),
 }
+
+# Two transactions that collided (deadlock, serialization failure): the client can safely retry.
+RETRYABLE_SQLSTATES = frozenset({"40001", "40P01"})
 
 _STATUS_CODES = {
     400: "invalid_request",
@@ -142,6 +156,20 @@ def install_handlers(app: FastAPI) -> None:
         # A value the database cannot store (bad encoding, out of range): the client's input, not a crash.
         log.warning("database refused a value on %s %s", request.method, request.url.path)
         return error_response(request, "validation_error", 422, {"fields": []})
+
+    @app.exception_handler(StaleDataError)
+    async def _stale(request: Request, exc: StaleDataError) -> JSONResponse:
+        # The row changed or left the caller's view (for example, the caller's own role changed) meanwhile.
+        log.warning("stale update refused on %s %s", request.method, request.url.path)
+        return error_response(request, "conflict", 409)
+
+    @app.exception_handler(DBAPIError)
+    async def _database_error(request: Request, exc: DBAPIError) -> JSONResponse:
+        if getattr(exc.orig, "sqlstate", None) in RETRYABLE_SQLSTATES:
+            log.warning("concurrent update conflict on %s %s", request.method, request.url.path)
+            return error_response(request, "conflict", 409)
+        log.error("unhandled database error on %s %s: %s", request.method, request.url.path, type(exc).__name__)
+        return error_response(request, "internal_error", 500)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:

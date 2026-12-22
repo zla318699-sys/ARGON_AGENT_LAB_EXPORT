@@ -5,7 +5,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-import { accounts, greeting, settle, signIn, statePath } from './support';
+import { accounts, addNewcomer, greeting, settle, signIn, statePath } from './support';
 
 const WIDTHS = [360, 768, 1280] as const;
 const THEMES = ['dark', 'light'] as const;
@@ -116,4 +116,11 @@ test('institute chooser', async ({ page }) => {
   await signIn(page, accounts.teacher.email);
   await heading('اختر المعهد')(page); // sign-in finished before the scan starts reloading
   expect(await scanEverywhere(page, 'institute-chooser', heading('اختر المعهد'))).toEqual([]);
+});
+
+test('choosing your own password', async ({ page, browser, baseURL }) => {
+  const newcomer = await addNewcomer(browser, baseURL);
+  await signIn(page, newcomer.email, newcomer.temporary);
+  await heading('اختر كلمة مرور خاصة بك')(page);
+  expect(await scanEverywhere(page, 'choose-password', heading('اختر كلمة مرور خاصة بك'))).toEqual([]);
 });

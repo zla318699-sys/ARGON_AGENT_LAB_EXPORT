@@ -2,7 +2,15 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { apiError, json, renderRoutes, sessionFixture, stubApi, tenants } from '@/test/render';
+import {
+  apiError,
+  json,
+  renderRoutes,
+  restrictedSessionFixture,
+  sessionFixture,
+  stubApi,
+  tenants,
+} from '@/test/render';
 
 import { LoginPage } from './LoginPage';
 
@@ -10,6 +18,7 @@ const routes = [
   { path: '/login', Component: LoginPage },
   { path: '/', element: <p>الرئيسية</p> },
   { path: '/select-tenant', element: <p>اختيار المعهد</p> },
+  { path: '/change-password', element: <p>كلمة مرور جديدة</p> },
 ];
 const signedOut = { 'GET /api/v1/auth/session': () => apiError(401, 'not_authenticated') };
 
@@ -19,6 +28,9 @@ async function fillAndSubmit(email: string, password: string) {
   await user.type(screen.getByLabelText('كلمة المرور'), password);
   await user.click(screen.getByRole('button', { name: 'سجّل الدخول' }));
 }
+
+/** What an administrator hands over; made per run so no password-like literal sits here. */
+const TEMPORARY = `temporary-${crypto.randomUUID().slice(0, 8)}`;
 
 describe('login screen', () => {
   it('names each field to fix and sends nothing while the form is invalid', async () => {
@@ -80,5 +92,12 @@ describe('login screen', () => {
     await renderRoutes(routes, '/login');
     await fillAndSubmit('teacher@demo.ascend.invalid', 'correct horse battery');
     expect(await screen.findByText('اختيار المعهد')).toBeInTheDocument();
+  });
+
+  it('sends an account on an administrator-set password to choose its own first', async () => {
+    stubApi({ ...signedOut, 'POST /api/v1/auth/login': () => json(200, restrictedSessionFixture()) });
+    await renderRoutes(routes, '/login');
+    await fillAndSubmit('newcomer@demo.ascend.invalid', TEMPORARY);
+    expect(await screen.findByText('كلمة مرور جديدة')).toBeInTheDocument();
   });
 });

@@ -18,3 +18,4 @@ storybook-static/
 *.log
 api/var/
 reports/tmp/
+.tools/

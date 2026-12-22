@@ -1,6 +1,8 @@
 # Security
 
-**Where it stands (2026-12-21):** the identity, session, tenancy and web-client controls below are in place and covered by tests. A read-only review of the API found 22 issues: 1 High, 4 Medium, 11 Low, 5 informational, plus a list of weak tests. **All 22 are open.** They are the next task (T03b), and the app is not ready for real users until they are closed.
+**Where it stands (2026-12-22):** a read-only review of the API on 2026-12-21 found 22 issues (1 High, 4 Medium, 11 Low, 5 informational, plus a list of weak tests). **21 are fixed**: 13 in commit `5f02bc6` (the HTTP layer and the test bootstrap) and 8 in T03b batch B (sign-in, sessions in the database, administrator-set passwords, owner races, role rules in the database, the tests themselves). Every fix came with a test written first that failed before the change, except SEC-021, which removed a default password from a configuration file. **One waits for a later task:** SEC-007 needs the invitation flow of T13, and a strict expected-failure test turns into a failure the day the behaviour changes, so it cannot be forgotten.
+
+The app is still not ready for real users: most of the product is not built yet, and the production web server's headers belong to delivery (T15, below).
 
 The full review is kept verbatim in `docs/security/API-AUDIT-2026-12-21.md`.
 
@@ -8,61 +10,74 @@ The full review is kept verbatim in `docs/security/API-AUDIT-2026-12-21.md`.
 
 | Control (spec 14 and 28) | How | Evidence |
 | --- | --- | --- |
-| Passwords | Argon2id, m = 64 MiB, t = 3, p = 2. Unknown accounts are checked against a dummy hash with the same cost | `test_security_units.py` (`test_password_round_trip_uses_argon2id`, `test_production_profile_meets_owasp_minimum`, `test_missing_user_still_runs_a_hash_and_fails`) |
+| Passwords | Argon2id, m = 64 MiB, t = 3, p = 2, 16-byte salt, 32-byte hash; the stored format is pinned by a database check | `test_security_units.py` (`test_password_round_trip_uses_argon2id`, `test_production_profile_meets_owasp_minimum`), `test_auth_hardening.py` (`test_the_stored_hash_format_is_pinned`) |
+| Proof-based sign-in (D-037) | The database never hands out a password hash. It returns a challenge (the Argon2id parameters and salt); the API hashes the typed password over it and the database compares. Unknown emails get stable challenges made from a server-side key, so they look like real ones. Password change and hash upgrades need the same proof. A challenge too costly to compute is refused | `test_auth_hardening.py` (`test_a_challenge_reveals_the_salt_and_parameters_but_never_the_hash`, `test_unknown_emails_get_stable_challenges_that_look_real`, `test_a_session_needs_a_proof_of_the_password`, `test_password_change_and_hash_upgrade_need_a_proof`), `test_security_units.py` (`test_a_challenge_too_costly_to_compute_is_refused_quickly`) |
+| Hash upgrades | A sign-in with a hash made under older parameters re-hashes it with the current ones | `test_auth_hardening.py` (`test_a_sign_in_upgrades_an_outdated_hash`) |
 | No public registration | The first owner is created by a CLI that reads the password from a hidden prompt; there is no password argument | `test_cli.py` |
+| Administrator-set passwords (D-039) | An account whose password an administrator chose can read its own session, change its password and sign out, nothing else: the API answers `403 password_change_required`, no institute opens, and the web app shows only the «اختر كلمة مرور خاصة بك» screen. The new password must differ from the temporary one and from the email. The CLI refuses to add a membership to such an account | `test_auth_hardening.py` (`test_an_admin_set_password_must_be_changed_before_anything_else`, `test_the_new_password_must_differ_from_the_current_one`, `test_a_restricted_session_opens_no_tenant_in_the_database`, `test_new_users_must_change_their_password_by_default`, `test_cli_refuses_a_new_membership_while_the_password_is_admin_set`), `ChangeTemporaryPasswordPage.test.tsx`, `auth.spec.ts` (`someone added with a temporary password chooses their own before anything else opens`), `a11y.spec.ts` |
 | Session cookie | `__Host-ascend_session`: Secure, HttpOnly, SameSite=Lax, Path=/, no Domain. Only the SHA-256 of the 256-bit token is stored | `test_auth_flow.py` (`test_successful_login_sets_hardened_session_cookie`, `test_only_the_token_hash_is_stored`), `auth.spec.ts` |
-| Session lifetime | 7 days idle, 30 days absolute, never extended past the absolute limit. Rotated at sign-in and institute selection. Revoked at sign-out, on password change, and on role, status or membership change | `test_auth_flow.py` (idle, absolute, rotation, revocation tests), `auth.spec.ts` (password change on another device) |
+| Session lifetime | 7 days idle, 30 days absolute, never extended past the absolute limit. Rotated at sign-in, institute selection and password change. Revoked at sign-out, on password change, and on role, status or membership change | `test_auth_flow.py` (idle, absolute, rotation, revocation tests), `auth.spec.ts` (password change on another device) |
+| Database context from the session (D-037) | Each transaction carries only `app.session`, the SHA-256 of the session token; a definer function resolves it to the user, institute and role. Forged `app.tenant_id` or `app.user_id` settings open nothing, and a revoked or malformed session opens nothing | `test_auth_hardening.py` (`test_forged_context_settings_open_nothing`, `test_only_a_live_session_opens_its_tenant`, `test_a_revoked_session_opens_nothing`, `test_a_malformed_session_setting_fails_closed`) |
 | Tokens never in web storage | Lint rule bans `localStorage` and `sessionStorage` outside the theme and language store | `eslint.config.js`, `auth.spec.ts` (`keeps the session in an HttpOnly cookie and only theme and language in web storage`) |
-| CSRF | Double-submit cookie `__Host-ascend_csrf` (SameSite=Strict) and `X-CSRF-Token` header, compared in constant time, plus a required `Origin` (Referer fallback, `null` refused) | `test_auth_flow.py` (CSRF and origin tests), `security.spec.ts` (`the API refuses a state-changing request from another origin`) |
-| Rate limiting | Stored in PostgreSQL, so every API process shares it. Sign-in is limited per address and per email; password change has its own bucket | `test_rate_limit.py` (`test_limit_is_shared_between_two_api_processes`) |
-| Role-based access | Every `/api/v1` route declares exactly one permission; allowed and denied calls are tested per role | `test_rbac_matrix.py`, `test_members.py` |
-| Tenant isolation (RLS) | ENABLE and FORCE row-level security on every tenant table; the tenant context lives only for one transaction; the app role is not a superuser, cannot bypass RLS and owns nothing; migrations use a separate role | `test_db_security.py` (18 tests, including pooled-connection leaks, cross-tenant read, write, delete and references, and missing or garbage context) |
-| SECURITY DEFINER functions | `search_path` pinned, EXECUTE revoked from PUBLIC | `test_db_security.py` (`test_security_definer_functions_pin_search_path_and_are_not_public`) |
-| Audit | Tenant events in `audit_events` (insert and select only for the app); sign-in events in a separate insert-only table | `test_members.py` (audit tests), `test_db_security.py` (`test_audit_events_are_append_only_for_the_app`) |
-| Input validation | Pydantic with `extra="forbid"` on the API, Zod on the forms; one error envelope that does not echo input values | `test_errors_headers.py`, `settings-form.test.ts`, `LoginPage.test.tsx` |
+| CSRF | Double-submit cookie `__Host-ascend_csrf` (SameSite=Strict) and `X-CSRF-Token` header, compared in constant time, plus a required `Origin` (Referer fallback, opaque origins refused), on every unsafe method of every path, whatever the root path | `test_auth_flow.py`, `test_http_hardening.py` (`test_csrf_is_enforced_on_every_path`, `test_csrf_is_enforced_under_a_root_path`, `test_a_lowercase_unsafe_method_still_needs_csrf`), `security.spec.ts` |
+| Rate limiting (D-038) | Stored in PostgreSQL, so every API process shares it. Sign-in has four buckets: every attempt per network (an IPv4 address or an IPv6 /64), failures per network, failures per email and network (a success clears it), and failures per email from all networks (100 per 15 minutes). The database caps failed proofs per account at 200 per 15 minutes even without the API. Wrong current passwords on password change count as failed sign-ins. Each tripped bucket is written to the sign-in log once per window | `test_rate_limit.py`, `test_auth_hardening.py` (`test_failures_from_one_network_do_not_lock_out_another`, `test_ipv6_clients_in_one_64_share_a_network_bucket`, `test_failures_from_many_networks_meet_a_ceiling_per_account`, `test_the_database_caps_failed_proofs_per_account`, `test_password_change_failures_share_the_login_bucket`, `test_a_tripped_bucket_is_logged_once_per_window`) |
+| Client address behind a proxy | `X-Forwarded-For` is believed only from configured proxy networks; every header line is read and the walk runs from the right | `test_http_hardening.py` (forwarded-for tests) |
+| Request size | Every request body is capped (64 KiB by default) before any handler runs, chunked bodies included | `test_http_hardening.py` (`test_a_body_over_the_limit_is_refused_before_the_handler_runs`, `test_a_chunked_body_over_the_limit_is_refused`) |
+| Role-based access | Every `/api/v1` route declares exactly one permission. The expected matrix is written by hand and compared with the routes the app really serves, found through FastAPI's route contexts (the earlier scan found none: SEC-022). Allowed and denied calls are tested for every role; adding a permission to the student role on purpose made the test fail | `test_rbac_matrix.py`, `test_members.py` |
+| Role rules in the database | Memberships and users are visible only to the person themselves or to the institute's managers; only managers write memberships and only owners touch owner rows; an audit row must name the caller; a trigger keeps at least one active owner. Concurrent demotions lock the owner rows in a fixed order and lose with `409`, never a `500` (D-040). Every module table built with `rls.tenant_table()` must name the roles that write it; the other members only read (D-047) | `test_auth_hardening.py` (`test_members_and_users_are_visible_to_managers_or_self`, `test_an_institution_admin_cannot_write_owner_rows_in_sql`, `test_audit_rows_must_name_the_caller`, `test_two_owners_demoting_each_other_leave_one_owner`, `test_concurrent_demotions_through_the_api_keep_an_owner`), `test_db_security.py` (`test_tenant_tables_let_every_member_read_and_only_the_named_roles_write`, `test_a_tenant_table_must_name_known_roles_that_write_it`) |
+| Tenant isolation (RLS) | ENABLE and FORCE row-level security on every tenant table; the context lives only for one transaction; the app role is not a superuser, cannot bypass RLS and owns nothing; migrations use a separate role | `test_db_security.py` |
+| SECURITY DEFINER functions | `search_path` pinned, EXECUTE revoked from PUBLIC, and no function returns a password hash or a session without a proof | `test_db_security.py` (`test_security_definer_functions_pin_search_path_and_are_not_public`), `test_auth_hardening.py` (`test_the_old_credential_functions_are_gone`, `test_the_app_cannot_touch_the_databases_account_buckets`) |
+| Audit | Tenant events in `audit_events` (insert and select only for the app, actor must be the caller); sign-in events, rate-limit hits included, in a separate insert-only table | `test_members.py`, `test_db_security.py` (`test_audit_events_are_append_only_for_the_app`) |
+| Input validation | Pydantic with `extra="forbid"` on the API, Zod and shared password rules on the forms; control characters refused in emails and names; one error envelope that never echoes client-chosen keys or values and caps its details | `test_errors_headers.py`, `test_http_hardening.py` (validation tests), `password-rules.test.ts`, `settings-form.test.ts` |
+| Logs | Secrets, SQL parameters and values PostgreSQL repeats in its errors are redacted, tracebacks included; email fingerprints are keyed HMAC-SHA256 | `test_security_units.py` (`test_log_filter_redacts_secrets`, `test_tracebacks_are_redacted_before_any_handler_formats_them`, `test_email_fingerprints_are_keyed_and_normalised`), `test_db_security.py` (`test_database_errors_never_carry_bound_parameters`) |
+| Safe defaults | Without `ASCEND_ENV` the API runs as production, which refuses insecure cookies, the test password profile, implicit or plain-http or loopback origins, a missing host list and a missing fingerprint key. A retired setting name is refused instead of silently falling back | `test_security_units.py` (production settings tests, `test_a_retired_setting_is_refused_with_the_names_that_replaced_it`) |
+| API security headers | Applied around the whole stack, 500 responses included; production checks `Host` and sends HSTS; no trailing-slash redirects | `test_http_hardening.py` (`test_internal_errors_carry_the_security_headers`, `test_production_sends_hsts`, `test_production_refuses_unknown_hosts`) |
 | Web security headers | CSP with no inline script (D-024), `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, `frame-ancestors 'none'`, `X-Frame-Options: DENY`, COOP | `security.spec.ts` (no CSP violation through sign-in, a save and a toast; a deliberately wrong hash was caught) |
 | Offline cache | The service worker stores the app shell only; nothing under `/api/` | `pwa.spec.ts` |
-| Test databases | Separate cluster on port 55433, refused on the development port, one throwaway database per run | `test_migrations.py`, `test_db_security.py` (`test_migrations_refuse_unmarked_databases`). The guard against pointing the tests at a non-test cluster is weaker than documented (SEC-014) |
-| Dependencies | `pip-audit` and `npm audit`: no known vulnerabilities; `bandit`: no issues | Commands in `docs/TESTING.md` |
-| Secrets | Settings come from `ASCEND_*` environment variables; `.env.example` has no real values; demo and test passwords are generated per run | `test_seed.py`, `scripts/e2e_stack.py` |
+| Test databases | Separate cluster on port 55433 carrying the `ascend.test_cluster` server marker, checked before any role is touched; one throwaway database per run; admin connections keep TLS options and send passwords only through SCRAM | `test_dbadmin.py`, `test_migrations.py`, `test_db_security.py` (`test_migrations_refuse_unmarked_databases`) |
+| Dependencies | `pip-audit` and `npm audit`: no known vulnerabilities; `bandit`: no issues | `scripts/ci_local.sh` |
+| Secrets (D-043) | Settings come from `ASCEND_*` environment variables; `.env.example` has no real values. The demo password, the test database's role passwords and administrator-set test passwords are generated per run; the API tests sign their accounts in with one fixed synthetic password that exists only in throwaway databases. `scripts/secret_scan.sh` runs gitleaks 8.30.1, built from source with a pinned module hash, over every commit that touched `ASCEND-STUDY-V3` and every file git would commit; `scripts/ci_local.sh` runs it. A fake token planted in a new file failed the scan; the same token in the ignored `.env` did not | `.gitleaks.toml`, `.gitleaksignore`, `test_seed.py`, `scripts/e2e_stack.py` |
 
-## Open findings (to fix in T03b)
+## Review findings
 
-Severity as given by the reviewer. Every fix starts with a failing test that reproduces the finding.
+Severity as given by the reviewer.
 
-| ID | Severity | Finding | Status |
-| --- | --- | --- | --- |
-| SEC-001 | High | Request bodies have no size limit and are read before authentication | OPEN |
-| SEC-002 | Medium | Sign-in limits let anyone lock out any account; IP keying is weak (IPv6, shared school NAT); password change is a separate guessing bucket | OPEN |
-| SEC-003 | Medium | Passwords set by an admin never have to be changed; with accounts in two institutes, the first institute's admin can enter the second | OPEN |
-| SEC-004 | Medium | The SECURITY DEFINER sign-in functions would give anyone running SQL as the app role every password hash and a session for any user | OPEN |
-| SEC-005 | Medium (only behind a proxy) | `X-Forwarded-For` reads only the first header line and trusts any peer | OPEN |
-| SEC-006 | Low | CSRF check and API headers test the raw path, so a configured root path switches them off | OPEN |
-| SEC-007 | Low | Adding a member reveals whether the email has an account at another institute | OPEN |
-| SEC-008 | Low | Database errors are logged with full SQL and bound parameters; a NUL byte in a field triggers it | OPEN |
-| SEC-009 | Low | The "last owner" check can race | OPEN |
-| SEC-010 | Low | Unsafe defaults: `env` defaults to development; production accepts the test Argon2 profile and plain-HTTP origins | OPEN |
-| SEC-011 | Low | The email fingerprint in sign-in logs is an unsalted SHA-256 | OPEN |
-| SEC-012 | Low | 500 responses carry no security headers | OPEN |
-| SEC-013 | Low | Admin database connections drop TLS settings from the URL | OPEN |
-| SEC-014 | Low | Test bootstrap re-keys cluster-wide roles before checking the server; the promised `ascend.test_cluster` marker is not checked | OPEN |
-| SEC-015 | Low | Rate-limit hits are not written to the sign-in log | OPEN |
-| SEC-016 | Low/Info | `seed-demo` has no production guard | OPEN |
-| SEC-017 | Info | Role rules live only in Python, not in the database policies | OPEN |
-| SEC-018 | Info | Error responses echo unexpected JSON keys | OPEN |
-| SEC-019 | Info | `needs_rehash` is never called | OPEN |
-| SEC-020 | Info | No trusted-host check and no HSTS | OPEN |
-| SEC-021 | Info | The throwaway test cluster's default password is committed | OPEN |
-| SEC-022 | Tests | Tests that cannot fail or that miss the real leaks (self-referential RBAC matrix, a tautology, skipped tables, missing cases) | OPEN |
+| ID | Severity | Finding | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| SEC-001 | High | Request bodies have no size limit and are read before authentication | FIXED (`5f02bc6`) | `test_http_hardening.py` (body limit tests) |
+| SEC-002 | Medium | Sign-in limits let anyone lock out any account; IP keying is weak (IPv6, shared school NAT); password change is a separate guessing bucket | FIXED (batch B, D-038) | `test_auth_hardening.py` (rate-limit tests), `test_rate_limit.py` |
+| SEC-003 | Medium | Passwords set by an admin never have to be changed; with accounts in two institutes, the first institute's admin can enter the second | FIXED (batch B, D-039) | `test_auth_hardening.py` (admin-set password tests), `auth.spec.ts` |
+| SEC-004 | Medium | The SECURITY DEFINER sign-in functions would give anyone running SQL as the app role every password hash and a session for any user | FIXED (batch B, D-037) | `test_auth_hardening.py` (challenge, proof and context tests) |
+| SEC-005 | Medium (only behind a proxy) | `X-Forwarded-For` reads only the first header line and trusts any peer | FIXED (`5f02bc6`) | `test_http_hardening.py` (forwarded-for tests) |
+| SEC-006 | Low | CSRF check and API headers test the raw path, so a configured root path switches them off | FIXED (`5f02bc6`) | `test_http_hardening.py` (root path tests) |
+| SEC-007 | Low | Adding a member reveals whether the email has an account at another institute | DEFERRED to T13 (D-045) | `test_members.py` (`test_adding_an_address_answers_the_same_whether_or_not_it_has_an_account`, strict expected failure) |
+| SEC-008 | Low | Database errors are logged with full SQL and bound parameters; a NUL byte in a field triggers it | FIXED (`5f02bc6`) | `test_http_hardening.py` (`test_a_data_error_is_a_validation_error_not_a_crash`), `test_db_security.py` (`test_database_errors_never_carry_bound_parameters`) |
+| SEC-009 | Low | The "last owner" check can race | FIXED (batch B, D-040) | `test_auth_hardening.py` (owner race tests) |
+| SEC-010 | Low | Unsafe defaults: `env` defaults to development; production accepts the test Argon2 profile and plain-HTTP origins | FIXED (`5f02bc6`) | `test_security_units.py` (production settings tests) |
+| SEC-011 | Low | The email fingerprint in sign-in logs is an unsalted SHA-256 | FIXED (`5f02bc6`) | `test_security_units.py` (`test_email_fingerprints_are_keyed_and_normalised`) |
+| SEC-012 | Low | 500 responses carry no security headers | FIXED (`5f02bc6`) | `test_http_hardening.py` (`test_internal_errors_carry_the_security_headers`) |
+| SEC-013 | Low | Admin database connections drop TLS settings from the URL | FIXED (`5f02bc6`) | `test_dbadmin.py` (`test_tls_settings_in_the_url_reach_libpq`) |
+| SEC-014 | Low | Test bootstrap re-keys cluster-wide roles before checking the server; the promised `ascend.test_cluster` marker is not checked | FIXED (`5f02bc6`) | `test_dbadmin.py` (marker and bootstrap order tests) |
+| SEC-015 | Low | Rate-limit hits are not written to the sign-in log | FIXED (batch B) | `test_auth_hardening.py` (`test_a_tripped_bucket_is_logged_once_per_window`) |
+| SEC-016 | Low/Info | `seed-demo` has no production guard | FIXED (`5f02bc6`) | `test_cli.py` (`test_seed_demo_refuses_production`) |
+| SEC-017 | Info | Role rules live only in Python, not in the database policies | FIXED (batch B, D-042, D-047): owner rows, audit actor, who reads members and users, and a required list of writing roles for every module table | `test_auth_hardening.py` (role policy tests), `test_db_security.py` (`test_tenant_tables_let_every_member_read_and_only_the_named_roles_write`) |
+| SEC-018 | Info | Error responses echo unexpected JSON keys | FIXED (`5f02bc6`) | `test_http_hardening.py` (`test_validation_errors_do_not_echo_unknown_keys`) |
+| SEC-019 | Info | `needs_rehash` is never called | FIXED (batch B) | `test_auth_hardening.py` (`test_a_sign_in_upgrades_an_outdated_hash`) |
+| SEC-020 | Info | No trusted-host check and no HSTS | FIXED (`5f02bc6`) | `test_http_hardening.py` (host and HSTS tests) |
+| SEC-021 | Info | The throwaway test cluster's default password is committed | FIXED (`5f02bc6`) | `docker-compose.test.yml` has no default; `docs/TESTING.md` |
+| SEC-022 | Tests | Tests that cannot fail or that miss the real leaks (self-referential RBAC matrix, a tautology, skipped tables, missing cases) | FIXED (batch B, D-046) | `test_rbac_matrix.py`, `test_db_security.py` (`test_every_table_forces_rls_or_is_closed_to_the_app`), `test_auth_flow.py` |
 
-## Records that currently overstate
+## Still open
 
-Until T03b lands, these records say more than the code does:
+- **SEC-007** waits for invitations (T13): adding an address must answer the same whether or not it already has an account.
+- **Web headers in production.** `vite preview` sends the web app's headers (`web/build/csp.ts`), and the built page carries the CSP as a meta tag. A production web server must send the same headers, including `frame-ancestors`, which a meta tag cannot set. That configuration belongs to delivery (T15).
+- **Hosted CI.** Every gate, the secret scan included, runs locally through `scripts/ci_local.sh`. Running them on GitHub needs Zain's approval (D-033).
 
-- **D-016** says a CI workflow and `scripts/ci_local.sh` exist. Neither did: superseded by D-033.
-- **D-018** says rate-limit hits are logged: they are not (SEC-015).
-- **D-019** and the docstring of migration `0001` describe the definer functions as a security boundary for the app role: they are not one yet (SEC-004).
-- **D-010** says the member API avoids exposing other institutes' users: the status code exposes them (SEC-007).
-- The comment at the top of `docker-compose.test.yml` promises a server marker check that does not exist (SEC-014).
-- **Secret scanning (gitleaks) in CI** is required by spec 14 and is not set up yet.
-- **Web headers in production.** `vite preview` sends the web app's headers (`web/build/csp.ts`), and the built page carries the CSP as a meta tag. A production web server must send the same headers, including `frame-ancestors`, which a meta tag cannot set. That configuration belongs to the deployment plan (T12).
+## Records corrected by T03b
+
+- **D-010** said the member API avoids exposing other institutes' users; the status code exposed them. Corrected in the decision log (SEC-007, D-045).
+- **D-016** said a CI workflow and `scripts/ci_local.sh` existed. Neither did; superseded by D-033, and the script now exists.
+- **D-018** said rate-limit hits are logged. They were not until SEC-015 was fixed; now they are.
+- **D-019** described the definer functions as a security boundary for the app role, and said `audit_events` had no migrator exception. The first became true with D-037. The second changed: the admin CLI writes its audit rows as the migrator, through a policy for that role only.
+- **D-031** named sign-in limit settings that were renamed; the browser suite had silently run on defaults. Corrected, and retired names are now refused.
+- The comment at the top of `docker-compose.test.yml` promised a server marker check that did not exist; it exists since `5f02bc6` (SEC-014).

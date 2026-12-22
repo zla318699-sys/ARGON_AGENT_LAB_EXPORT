@@ -13,14 +13,16 @@ Each requirement from `docs/SPEC.md`, its acceptance check, the evidence, and it
 
 **Release rule (spec 31):** the release cannot close while any mandatory row is FAIL, BLOCKED or NOT VERIFIED.
 
-Last updated at the T03 checkpoint (2026-12-21). The commands behind every "test" below are in `docs/TESTING.md`; `bash scripts/ci_local.sh` runs all of them.
+Last updated at the T03b checkpoint (2026-12-22). The commands behind every "test" below are in `docs/TESTING.md`; `bash scripts/ci_local.sh` runs all of them.
+
+Task numbers follow the V5 plan in `docs/BUILD-STATE.json` (D-034). Requirements that the V5 brief adds to this list are traced here as their tasks land, starting with T04.
 
 ## Foundation and project protection (spec 2, 17, 19, 20, 26, 27)
 
 | Requirement | Acceptance check | Evidence | Status |
 | --- | --- | --- | --- |
 | New isolated workspace | Own folder, compose projects, ports, volumes and networks | `ASCEND-STUDY-V3/`, D-001, D-004 | PASS |
-| Old project untouched | Nothing changed outside `ASCEND-STUDY-V3` except the root `tsconfig.json` exclusion (D-002); the ARGON app's own lint and tests still pass | `ci_local.sh` step "old project untouched"; root `npm run lint` (tsc, exit 0) and `npm test` (13 of 13 passed, as in T01) re-run read-only at the T03 checkpoint | PASS |
+| Old project untouched | Nothing changed outside `ASCEND-STUDY-V3` except the root `tsconfig.json` exclusion (D-002); the ARGON app's own lint and tests still pass | `ci_local.sh` step "old project untouched"; root `npm run lint` (tsc, exit 0) and `npm test` (13 of 13 passed, as in T01) re-run read-only at the T03b checkpoint | PASS |
 | Old containers never touched | Only `ascend-v3-*` containers are started | `docker ps` shows only `ascend-v3-test-postgres-test-1` | PASS |
 | lint, test, build and pytest pass | All green | `ci_local.sh` run at this checkpoint | PASS |
 | Local CI gates | One command runs every gate | `scripts/ci_local.sh` (D-033). Missing at T01 and T02 although D-016 claimed it | PASS since T03 |
@@ -37,25 +39,28 @@ Last updated at the T03 checkpoint (2026-12-21). The commands behind every "test
 | Requirement | Acceptance check | Evidence | Status |
 | --- | --- | --- | --- |
 | Tenants, users, memberships, sessions, audit events, settings | Migrations apply and roll back on a marked database | `test_migrations.py` | PASS |
-| Argon2id passwords | OWASP minimum or better | `test_security_units.py` | PASS |
+| Argon2id passwords | OWASP minimum or better; stored format pinned; outdated hashes upgraded at sign-in | `test_security_units.py`, `test_auth_hardening.py` | PASS |
+| Sign-in never exposes a password hash | The database hands out a challenge, never a hash; any SQL as the app role gets no hash and no session without the password (SEC-004) | `test_auth_hardening.py`, D-037 | PASS |
+| Passwords an administrator sets are replaced first | Until changed: own session, password change and sign-out only; the new password differs from the old one and from the email (SEC-003) | `test_auth_hardening.py`, `ChangeTemporaryPasswordPage.test.tsx`, `auth.spec.ts`, `a11y.spec.ts`, D-039 | PASS |
 | Session cookie: HttpOnly, Secure, SameSite, Path=/ | Flags present; only SHA-256 stored | `test_auth_flow.py`, `auth.spec.ts` | PASS |
-| 7 days idle, 30 days absolute, rotation at sign-in, revocation at sign-out and on password or permission change | Each tested | `test_auth_flow.py`, `auth.spec.ts` | PASS |
-| CSRF double-submit and Origin check | Missing token, foreign origin and missing origin refused | `test_auth_flow.py`, `security.spec.ts` | PASS (SEC-006 open: the check is skipped if a root path is ever configured) |
-| Rate limit with a shared store | Two API processes share the limit | `test_rate_limit.py` | PASS (SEC-002 open: lockout and weak IP keying) |
-| RBAC on every endpoint, allowed and denied | Each route tested for each role | `test_rbac_matrix.py`, `test_members.py` | NOT VERIFIED (the expected results come from the same table the code enforces, SEC-022; an independent matrix is due in T03b) |
-| RLS on every tenant table, FORCE, transaction-scoped context | Cross-tenant read, write, delete and references refused; no context means no rows; no leak across pooled connections | `test_db_security.py` (18 tests) | PASS |
+| 7 days idle, 30 days absolute, rotation at sign-in, institute selection and password change, revocation at sign-out and on password or permission change | Each tested | `test_auth_flow.py`, `test_auth_hardening.py`, `auth.spec.ts` | PASS |
+| CSRF double-submit and Origin check | Missing token, foreign origin and missing origin refused | `test_auth_flow.py`, `test_http_hardening.py`, `security.spec.ts` | PASS (SEC-006 fixed: every unsafe method on every path, whatever the root path) |
+| Rate limit with a shared store | Two API processes share the limit; one network cannot lock out another; IPv6 grouped by /64; a ceiling per account below the database's own; password change held to the same buckets; tripped buckets logged | `test_rate_limit.py`, `test_auth_hardening.py`, D-038 | PASS |
+| RBAC on every endpoint, allowed and denied | Each route tested for each role | `test_rbac_matrix.py` (hand-written matrix of all 16 routes, compared with the routes the app serves; a deliberate wrong grant made it fail), `test_members.py`, D-046 | PASS |
+| RLS on every tenant table, FORCE, transaction-scoped context | Cross-tenant read, write, delete and references refused; no context means no rows; no leak across pooled connections | `test_db_security.py` (21 tests), `test_auth_hardening.py` (session-derived context) | PASS |
+| Role rules in the database too | Only managers see other members; only owners touch owner rows; an audit row names its caller; module tables name the roles that write them (SEC-017) | `test_auth_hardening.py`, `test_db_security.py`, D-042, D-047 | PASS |
 | App role not SUPERUSER, no BYPASSRLS, owns nothing; separate migration role | Checked in the database | `test_db_security.py` | PASS |
-| Narrow, reviewed SECURITY DEFINER functions | `search_path` pinned, EXECUTE not public, and the app role cannot misuse them | `test_db_security.py`; review SEC-004 | FAIL (SEC-004: any SQL as the app role can read hashes and mint sessions; fix in T03b) |
-| No passwords or tokens in logs | Nothing secret logged, including on errors | `test_security_units.py` (log filter); review SEC-008 | FAIL (SEC-008: database errors log bound parameters, including hashes; fix in T03b) |
-| Audit events | Member and role changes audited, tenant-scoped, append-only | `test_members.py`, `test_db_security.py` | PASS (SEC-015 open: rate-limit hits are not logged) |
+| Narrow, reviewed SECURITY DEFINER functions | `search_path` pinned, EXECUTE not public, and the app role cannot misuse them | `test_db_security.py`, `test_auth_hardening.py` | PASS (SEC-004 fixed, D-037) |
+| No passwords or tokens in logs | Nothing secret logged, including on errors | `test_security_units.py` (log filter, tracebacks), `test_db_security.py` (`test_database_errors_never_carry_bound_parameters`) | PASS (SEC-008 fixed) |
+| Audit events | Member and role changes audited, tenant-scoped, append-only | `test_members.py`, `test_db_security.py`, `test_auth_hardening.py` | PASS (SEC-015 fixed: rate-limit hits are logged once per window) |
 | No public registration; first owner from a CLI with a hidden prompt | No password argument; password from a hidden prompt or the environment | `test_cli.py` | PASS |
-| Pydantic and Zod validation | Unknown fields refused; forms validated | `test_errors_headers.py`, `settings-form.test.ts`, `LoginPage.test.tsx` | PASS |
-| PostgreSQL test isolation | Separate temporary database, limited role, own port, project and network, explicit opt-in, identity and marker checked before migrations, no fallback | `conftest.py`, `test_migrations.py`; review SEC-014 | FAIL (SEC-014: the marker is self-written and roles are re-keyed before any check; fix in T03b) |
+| Pydantic and Zod validation | Unknown fields refused; forms validated | `test_errors_headers.py`, `test_http_hardening.py`, `settings-form.test.ts`, `password-rules.test.ts`, `LoginPage.test.tsx` | PASS |
+| PostgreSQL test isolation | Separate temporary database, limited role, own port, project and network, explicit opt-in, identity and marker checked before migrations, no fallback | `conftest.py`, `test_migrations.py`, `test_dbadmin.py` | PASS (SEC-014 fixed: the server marker is checked before any role is touched) |
 | SQLite is not RLS evidence | RLS tested only on PostgreSQL | No SQLite anywhere | PASS |
-| Secrets only in environment variables; `.env.example` without real values | No secret in the repository | `.env.example`; review SEC-021 (throwaway test password default) | PASS (SEC-021 open, informational) |
-| gitleaks in CI | Secret scanning runs with the gates | Not set up | NOT IMPLEMENTED (T03b) |
+| Secrets only in environment variables; `.env.example` without real values | No secret in the repository | `.env.example`, `docker-compose.test.yml` (no default password), secret scan | PASS (SEC-021 fixed) |
+| gitleaks in CI | Secret scanning runs with the gates | `scripts/secret_scan.sh` run by `ci_local.sh`: history and working tree; a planted token failed it (D-043) | PASS (local gates; hosted CI DEFERRED with D-033) |
 | Synthetic data only | Reserved `.invalid` addresses; passwords generated per run | `test_seed.py`, D-005, D-026 | PASS |
-| Open security findings closed | SEC-001 to SEC-022 | `docs/SECURITY.md` | NOT IMPLEMENTED (T03b) |
+| Open security findings closed | SEC-001 to SEC-022 | `docs/SECURITY.md` | DEFERRED (21 of 22 fixed with evidence; SEC-007 waits for invitations in T13, D-045) |
 
 ## First vertical slice: install, phone sign-in, demo data (spec 15, 19)
 
@@ -69,7 +74,7 @@ Last updated at the T03 checkpoint (2026-12-21). The commands behind every "test
 | Demo accounts in two institutes | Two tenants, every role, one shared teacher | `test_seed.py`, `auth.spec.ts` (institute chooser) | PASS |
 | Front end and back end really integrated | Browser suite runs against the real API, the production build and PostgreSQL; no mocks | `scripts/e2e_stack.py`, D-031 | PASS |
 | Offline shell; no API data in the service-worker cache | Opens offline, says so, recovers; no `/api/` entry | `pwa.spec.ts`, D-025 | PASS |
-| Update prompt | A new version is offered, not forced | `UpdatePrompt.tsx`; no test yet | NOT VERIFIED (T12) |
+| Update prompt | A new version is offered, not forced | `UpdatePrompt.tsx`; no test yet | NOT VERIFIED (T15) |
 | Contrast test | Every token pair meets WCAG AA in both themes | `contrast.test.ts` | PASS |
 
 ## Design, motion and language (spec 9, 10, 11)
@@ -82,7 +87,7 @@ Last updated at the T03 checkpoint (2026-12-21). The commands behind every "test
 | Colour never the only carrier of meaning | Status has icon and text | `Banner.tsx` | PASS |
 | Forbidden libraries (MUI, Ant, Chakra, whole Magic UI or Aceternity) | Not installed | `web/package.json` | PASS |
 | A new visual proposal shown before the look is fixed | Zain accepts the look | `docs/design/DESIGN-DIRECTION.md`, 11 screenshots; D-013 OPEN | NOT VERIFIED (awaiting Zain) |
-| Figma map of screens and flows | In Figma, or the blocker recorded | Figma connection refused by the network proxy (403) | BLOCKED (D-012) |
+| Figma map of screens and flows | In Figma, or the blocker recorded | The file holds foundations, NOVA, components and Home on desktop (D-035); flows and the other reference screens are T04 work | NOT IMPLEMENTED (T04) |
 | ADE represented locally | Documented token file and rules | `docs/DESIGN-SYSTEM.md`, D-012 | PASS |
 | Accessibility | axe: no serious or critical finding on every screen, both themes, 360, 768 and 1280 px | `a11y.spec.ts` | PASS (screens of this slice) |
 | Motion tokens and reduced motion | Durations and easing as tokens; reduced motion from the OS or settings | `tokens.css`, `styles.css`, settings | PASS |
@@ -97,6 +102,7 @@ Last updated at the T03 checkpoint (2026-12-21). The commands behind every "test
 | --- | --- | --- |
 | Sign-in | `auth.spec.ts`, `LoginPage.test.tsx`, `a11y.spec.ts` | PASS |
 | Session ended | `RootLayout.test.tsx`, `auth.spec.ts`, `a11y.spec.ts` | PASS |
+| Choose your own password | `ChangeTemporaryPasswordPage.test.tsx`, `auth.spec.ts`, `a11y.spec.ts` | PASS |
 | Access denied | `AccessDeniedPage.tsx` exists; no test | NOT VERIFIED (T04) |
 | Institute chooser | `TenantChooserPage.test.tsx`, `auth.spec.ts`, `a11y.spec.ts` | PASS |
 | Install | `InstallCard.tsx` exists; no test; real install BLOCKED | NOT VERIFIED |
@@ -104,27 +110,27 @@ Last updated at the T03 checkpoint (2026-12-21). The commands behind every "test
 | Settings | `SettingsPage.test.tsx`, `settings-form.test.ts`, `layout.spec.ts`, `a11y.spec.ts` | PASS |
 | Error and recovery | `RouteError.tsx` exists; no test | NOT VERIFIED (T04) |
 | Page not found | `a11y.spec.ts` | PASS |
-| M1 to M10 screens | Not built | NOT IMPLEMENTED (T04 to T11) |
+| M1 to M10 screens | Not built | NOT IMPLEMENTED (T05 to T14) |
 
 ## Performance (spec 16)
 
 | Requirement | Evidence | Status |
 | --- | --- | --- |
-| Initial JS under 200 KB gzip | `npm run size`: 159.0 KB; `docs/PERFORMANCE.md` | PASS |
+| Initial JS under 200 KB gzip | `npm run size`: 159.8 KB; `docs/PERFORMANCE.md` | PASS |
 | Real numbers recorded | `docs/PERFORMANCE.md` | PASS |
-| LCP under 2.5 s, INP under 200 ms, CLS under 0.1 | Not measured | NOT VERIFIED (T12) |
+| LCP under 2.5 s, INP under 200 ms, CLS under 0.1 | Not measured | NOT VERIFIED (T15) |
 | Heavy tasks one at a time; memory gate | `scripts/resource_check.py`, `ci_local.sh` runs sequentially | PASS |
 
 ## Later work (spec 19, 31)
 
 | Group | Status |
 | --- | --- |
-| Academic core: seven subjects, M1 Home bento, full shell, component library, empty, loading and error states | NOT IMPLEMENTED (T04) |
-| Materials: PDF upload (type, size, traversal, no PDF JavaScript), viewer, search with sources; M2 study environment | NOT IMPLEMENTED (T05) |
-| Learning engine (12 steps, answer never shown before an attempt), simulation engine, Switching simulation | NOT IMPLEMENTED (T06) |
-| Exams: server-owned time and score, idempotent saves, no duplicate submission, offline shows unconfirmed answers | NOT IMPLEMENTED (T07) |
-| Planner, memory and spaced review (property-based tests), calm gamification | NOT IMPLEMENTED (T08) |
-| Teacher and institution studio; full RBAC matrix for four roles | NOT IMPLEMENTED (T09) |
-| Remaining simulations, knowledge graph, 3D with 2D fallback; SQL sandbox; VB and Windows simulations that run no real commands | NOT IMPLEMENTED (T10) |
-| CORTEX rules and explained recommendations, no paid AI | NOT IMPLEMENTED (T11) |
-| Release: PWA hardening, Lighthouse, OWASP ASVS review, Windows runbook, backup and restore, phone PWA guide, ERD, role guide, known limitations, deployment plan (no deployment) | NOT IMPLEMENTED (T12) |
+| Academic core: seven subjects, M1 Home bento, full shell, component library, empty, loading and error states | NOT IMPLEMENTED (T04, T05) |
+| Materials: PDF upload (type, size, traversal, no PDF JavaScript), viewer, search with sources; M2 study environment | NOT IMPLEMENTED (T10, T09) |
+| Learning engine (ten steps in V5, answer never shown before an attempt), simulation engine, Switching simulation | NOT IMPLEMENTED (T07, T09) |
+| Exams: server-owned time and score, idempotent saves, no duplicate submission, offline shows unconfirmed answers | NOT IMPLEMENTED (T11) |
+| Planner, memory and spaced review (property-based tests), calm gamification | NOT IMPLEMENTED (T12) |
+| Teacher and institution studio; full RBAC matrix for four roles | NOT IMPLEMENTED (T13) |
+| Remaining simulations, knowledge graph, 3D with 2D fallback; SQL sandbox; VB and Windows simulations that run no real commands | NOT IMPLEMENTED (T06, T08) |
+| CORTEX rules and explained recommendations, no paid AI | NOT IMPLEMENTED (T14) |
+| Release: PWA hardening, Lighthouse, OWASP ASVS review, Windows runbook, backup and restore, phone PWA guide, ERD, role guide, known limitations, deployment plan (no deployment) | NOT IMPLEMENTED (T15) |

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import UTC, datetime
 from typing import Annotated
@@ -12,8 +13,8 @@ from ascend_api.core.config import Settings
 from ascend_api.core.errors import AppError
 from ascend_api.core.pagination import Page, Paging
 from ascend_api.core.permissions import Permission, Role, permissions_for
-from ascend_api.core.rate_limit import RateLimiter
-from ascend_api.core.security import Passwords, email_fingerprint, new_token
+from ascend_api.core.rate_limit import RateLimiter, rate_limited
+from ascend_api.core.security import Passwords, new_token
 from ascend_api.core.sessions import Resolved, SessionStore
 from ascend_api.core.tenancy import (
     MAX_TOKEN_LENGTH,
@@ -50,6 +51,9 @@ from ascend_api.modules.identity.schemas import (
     TenantRef,
     UserOut,
 )
+from ascend_api.modules.identity.signin import SignInLimits
+
+log = logging.getLogger("ascend")
 
 API_VERSION = "3.0.0"
 DEMO_NOTICE = "محتوى تجريبي — ليس من المنهج"
@@ -101,7 +105,23 @@ def _session_out(store: SessionStore, token: str, resolved: Resolved) -> Session
         ],
         idle_expires_at=resolved.idle_expires_at,
         absolute_expires_at=resolved.absolute_expires_at,
+        password_change_required=resolved.password_change_required,
     )
+
+
+def _open_only_tenant(store: SessionStore, token: str) -> str:
+    """Select the tenant of an account with exactly one membership, unless its password must change first.
+
+    Returns the token to keep: the rotated one, or the same one when nothing was selected (the client then
+    shows the choice of institution).
+    """
+    resolved = store.resolve(token)
+    if resolved is None or resolved.status != "ok" or resolved.tenant_id is not None or resolved.password_change_required:
+        return token
+    memberships = store.memberships(token)
+    if len(memberships) != 1:
+        return token
+    return store.select_tenant(token, memberships[0].tenant_id) or token
 
 
 def _issue(response: Response, settings: Settings, store: SessionStore, token: str) -> SessionOut:
@@ -128,44 +148,36 @@ def csrf(request: Request, response: Response) -> CsrfOut:
 
 @auth.post("/login", response_model=SessionOut, dependencies=[Depends(public)])
 def login(body: LoginIn, request: Request, response: Response) -> SessionOut:
+    """Sign in with a proof of the password (SEC-004): the API never reads the stored hash.
+
+    The database hands out the hash's parameters and salt (a made-up but stable set for an unknown
+    address), the API computes Argon2id, and auth_login compares the result and opens the session.
+    """
     settings, store, passwords = settings_of(request), _sessions(request), _passwords(request)
     ip, agent = client_ip(request), user_agent(request)
-    limiter = _limiter(request)
-    limiter.check(f"login:ip:{ip}", settings.login_ip_limit, settings.login_window_seconds)
-    fingerprint = email_fingerprint(body.email, settings.fingerprint_secret).hex()
-    limiter.check(f"login:email:{fingerprint}", settings.login_email_limit, settings.login_window_seconds)
+    limits = SignInLimits(_limiter(request), store, settings, email=body.email, ip=ip, user_agent=agent)
+    limits.count_attempt()
+    limits.check(limits.failure_buckets)
 
-    credentials = store.lookup_credentials(body.email)
-    verified = passwords.verify(credentials.password_hash if credentials else None, body.password)
-    if credentials is None or not verified or credentials.status != "active":
-        store.record_event(
-            "login_failed", user_id=credentials.user_id if credentials else None, email=body.email, ip=ip, user_agent=agent
-        )
+    challenge = store.login_challenge(body.email, passwords.parameters)
+    proof = passwords.proof(body.password, challenge)
+    outcome = store.login(body.email, proof, agent, ip)
+    if outcome.status == "locked":
+        raise rate_limited(outcome.retry_after)
+    if outcome.status == "no_membership":
+        limits.succeeded()  # the password was right: clear this network's failures for the address
+        raise AppError("no_membership", 403)
+    if outcome.status != "ok" or outcome.token is None:
+        limits.failed()
         raise AppError("invalid_credentials", 401)
+    limits.succeeded()
 
     presented = request.cookies.get(settings.session_cookie_name)
     if presented and len(presented) <= MAX_TOKEN_LENGTH:
         store.revoke(presented)  # login always rotates: the old token dies here
-    token = store.create(credentials.user_id, credentials.auth_version, agent, ip)
-    if token is None:
-        raise AppError("invalid_credentials", 401)
-    memberships = store.memberships(token)
-    if not memberships:
-        store.revoke(token)
-        store.record_event(
-            "login_denied",
-            user_id=credentials.user_id,
-            email=body.email,
-            ip=ip,
-            user_agent=agent,
-            detail={"reason": "no_membership"},
-        )
-        raise AppError("no_membership", 403)
-    if len(memberships) == 1:
-        token = store.select_tenant(token, memberships[0].tenant_id)
-        if token is None:
-            raise AppError("no_membership", 403)
-    store.record_event("login_success", user_id=credentials.user_id, email=body.email, ip=ip, user_agent=agent)
+    if not passwords.is_current(challenge) and not store.upgrade_hash(outcome.token, proof, passwords.hash(body.password)):
+        log.warning("an outdated password hash could not be upgraded at sign-in")  # SEC-019; retried next time
+    token = _open_only_tenant(store, outcome.token)
     set_csrf_cookie(response, settings, new_token())
     return _issue(response, settings, store, token)
 
@@ -197,6 +209,8 @@ def current_session(request: Request, ctx: SessionContext) -> SessionOut:
 @auth.post("/tenant", response_model=SessionOut)
 def select_tenant(body: SelectTenantIn, request: Request, response: Response, ctx: SessionContext) -> SessionOut:
     settings, store = settings_of(request), _sessions(request)
+    if ctx.password_change_required:
+        raise AppError("password_change_required", 403)
     token = store.select_tenant(ctx.token, body.tenant_id)
     if token is None:
         raise AppError("forbidden", 403)
@@ -222,18 +236,37 @@ def logout(request: Request, ctx: SessionContext) -> Response:
 
 @auth.post("/password", status_code=204)
 def change_password(body: PasswordChangeIn, request: Request, ctx: SessionContext) -> Response:
+    """Replace the password, proving the current one the same way sign-in does.
+
+    Every session of the user ends; this device continues in a new one. Wrong current passwords count
+    against the same buckets as failed sign-ins (SEC-015), so this is no side door for guessing.
+    """
     settings, store, passwords = settings_of(request), _sessions(request), _passwords(request)
+    ip, agent = client_ip(request), user_agent(request)
     _limiter(request).check(f"password:{ctx.user_id}", settings.sensitive_limit, settings.sensitive_window_seconds)
-    credentials = store.lookup_credentials(ctx.email)
-    if credentials is None or not passwords.verify(credentials.password_hash, body.current_password):
-        store.record_event("password_change_failed", user_id=ctx.user_id, ip=client_ip(request), user_agent=user_agent(request))
-        raise AppError("invalid_credentials", 400)
+    limits = SignInLimits(_limiter(request), store, settings, email=ctx.email, ip=ip, user_agent=agent)
+    limits.check(limits.local_failure_buckets)
     if body.new_password.strip().lower() == ctx.email:
         raise AppError("validation_error", 422, {"fields": [{"field": "body.new_password", "issue": "too_weak"}]})
-    token = store.set_password(ctx.token, passwords.hash(body.new_password))
-    if token is None:
+    if body.new_password == body.current_password:
+        # Keeping the same password would leave an administrator's choice in place (SEC-003).
+        raise AppError("validation_error", 422, {"fields": [{"field": "body.new_password", "issue": "same_as_current"}]})
+
+    challenge = store.password_challenge(ctx.token)
+    if challenge is None:
         raise AppError("not_authenticated", 401)
-    store.record_event("password_changed", user_id=ctx.user_id, ip=client_ip(request), user_agent=user_agent(request))
+    proof = passwords.proof(body.current_password, challenge)
+    outcome = store.change_password(ctx.token, proof, passwords.hash(body.new_password), agent, ip)
+    if outcome.status == "locked":
+        raise rate_limited(outcome.retry_after)
+    if outcome.status == "invalid":
+        limits.failed()
+        raise AppError("invalid_credentials", 400)
+    if outcome.status != "ok" or outcome.token is None:
+        raise AppError("not_authenticated", 401)
+    limits.succeeded()
+
+    token = _open_only_tenant(store, outcome.token)
     response = Response(status_code=204)
     resolved = store.resolve(token)
     set_session_cookie(response, settings, token, _seconds_until(resolved.absolute_expires_at if resolved else None))

@@ -50,7 +50,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Login */
+        /**
+         * Login
+         * @description Sign in with a proof of the password (SEC-004): the API never reads the stored hash.
+         *
+         *     The database hands out the hash's parameters and salt (a made-up but stable set for an unknown
+         *     address), the API computes Argon2id, and auth_login compares the result and opens the session.
+         */
         post: operations["login"];
         delete?: never;
         options?: never;
@@ -84,7 +90,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Change Password */
+        /**
+         * Change Password
+         * @description Replace the password, proving the current one the same way sign-in does.
+         *
+         *     Every session of the user ends; this device continues in a new one. Wrong current passwords count
+         *     against the same buckets as failed sign-ins (SEC-015), so this is no side door for guessing.
+         */
         post: operations["change_password"];
         delete?: never;
         options?: never;
@@ -488,6 +500,8 @@ export interface components {
             idle_expires_at: string | null;
             /** Memberships */
             memberships: components["schemas"]["MembershipChoiceOut"][];
+            /** Password Change Required */
+            password_change_required: boolean;
             /** Permissions */
             permissions: string[];
             role: components["schemas"]["Role"] | null;

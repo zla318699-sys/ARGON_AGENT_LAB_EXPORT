@@ -201,7 +201,9 @@ def main(argv: Sequence[str]) -> int:
                 "ASCEND_ARGON2_PROFILE": "test",
                 "ASCEND_ALLOWED_ORIGINS": f'["{BASE_URL}"]',
                 "ASCEND_RATE_LIMIT_NAMESPACE": "e2e",
-                "ASCEND_LOGIN_IP_LIMIT": "300",
+                # One loopback address signs in for every test: raise the per-network buckets for this run.
+                "ASCEND_LOGIN_NETWORK_LIMIT": "1000",
+                "ASCEND_LOGIN_NETWORK_FAILURE_LIMIT": "200",
                 "ASCEND_LOGIN_EMAIL_LIMIT": "60",
                 "ASCEND_SENSITIVE_LIMIT": "120",
                 "ASCEND_POOL_SIZE": "5",

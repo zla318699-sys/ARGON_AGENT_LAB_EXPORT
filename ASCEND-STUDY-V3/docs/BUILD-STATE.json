@@ -4,8 +4,8 @@
   "workspace": "ASCEND-STUDY-V3/ in zla318699-sys/argon_agent_lab_export",
   "branch": "claude/nifty-hypatia-vvwnll",
   "persistence": "local commits, pushed to the feature branch only (approved by Zain on 2026-12-20); no PR, no main, no deployment",
-  "updated_at": "2026-12-21T21:04:13+00:00",
-  "current_task": "T03b",
+  "updated_at": "2026-12-22T01:31:47+00:00",
+  "current_task": "T04",
   "last_commit": "9d5c9ba92b336f36bc3cd78bc528f59a30b3bf8d",
   "resume_protocol": "Read this file and docs/DECISIONS.md, run git status and git log in ASCEND-STUDY-V3, then continue with next_step. Never rebuild finished tasks.",
   "tasks": [
@@ -109,7 +109,26 @@
       "depends_on": [
         "T03"
       ],
-      "status": "PENDING"
+      "status": "PASS",
+      "evidence": [
+        {
+          "at": "2026-12-22T01:31:47+00:00",
+          "text": "ci_local.sh: 24 steps passed (api 218 passed and 1 xfailed; scripts 18; web unit 118; browser 44, 0 skipped; initial JS 159.8 KB; pip-audit and npm audit clean)"
+        },
+        {
+          "at": "2026-12-22T01:31:47+00:00",
+          "text": "SEC-001..022: 21 fixed with tests (13 in 5f02bc6, 8 in batch B); SEC-007 deferred to T13 as a strict expected failure (docs/SECURITY.md, D-045)"
+        },
+        {
+          "at": "2026-12-22T01:31:47+00:00",
+          "text": "secret scan: gitleaks 8.30.1 built from source with a pinned hash; V3 history and working tree clean; a planted token failed it (D-043)"
+        },
+        {
+          "at": "2026-12-22T01:31:47+00:00",
+          "text": "old project: root lint exit 0 and 13 of 13 tests, nothing changed outside ASCEND-STUDY-V3"
+        }
+      ],
+      "notes": "Also: role-aware tenant_table (D-047), retired setting names refused (D-044), records corrected (D-010, D-018, D-019, D-031, D-033)"
     },
     {
       "id": "T04",
@@ -211,7 +230,8 @@
   ],
   "blockers": [
     "Real phone: PWA install and the HTTPS phone trial (spec 19, 28) need a physical device; BLOCKED, browser emulation only",
-    "Figma MCP and Motion Docs MCP: the proxy refuses the tunnel (403); spec 29 Figma map not made"
+    "Motion Docs MCP and the project's own Figma MCP entry: the proxy refuses the tunnel (403). Figma work goes through the claude.ai Figma connector instead (D-035); motion decisions rely on the installed motion skills",
+    "Study Library (StudyGuide, Exams, ExamsSolutions) is not reachable from this session (D-036): curriculum content stays labelled demo until the files are provided"
   ],
-  "next_step": "T03b: fix SEC-001..022 test-first (SEC-007 moves to T13 with member invitations), add gitleaks; then T04 (V5 art direction in code and Figma)."
+  "next_step": "T04: V5 art direction in code and Figma: Dynamic Aurora tokens for Day and Twilight, Living Liquid Glass grades with fallbacks, type, motion at 110/180/240 ms, NOVA states, and the five reference screens (desktop and mobile, light and dark) checked against real screenshots"
 }
